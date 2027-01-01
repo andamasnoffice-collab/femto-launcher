@@ -328,7 +328,8 @@ internal fun WebMapView(
     // reload it. The WebView below and pageReady both key on this one value, so
     // every rebuild — a backend switch, a corrected BYO credential, or a
     // renderer-death / connectivity-recovery generation bump — renews both.
-    val pageInstance = Pair(Triple(rendererGeneration, reloadGeneration, pageKey), offlineFile?.absolutePath)
+    val pageInstance =
+        Triple(rendererGeneration, reloadGeneration, pageKey) to (offlineFile?.absolutePath to (offlineReader != null))
     // Keyed on pageInstance like the WebView below so every rebuild resets
     // readiness to false; without that the stale `true` would let an effect fire
     // against a fresh page before its script has registered the bridge.
@@ -345,7 +346,9 @@ internal fun WebMapView(
     // too. reloadGeneration is a key too, so a connectivity-recovery reload or a
     // retry clears the fatal of a page opened without data (both backends report
     // one) and the rebuilt page gets a fresh init.
-    var pageFatal by remember(reloadGeneration, pageKey, customStyleUrl) { mutableStateOf<String?>(null) }
+    var pageFatal by remember(reloadGeneration, pageKey, customStyleUrl, offlineFile?.absolutePath, offlineReader != null) {
+        mutableStateOf<String?>(null)
+    }
     // Bridge callbacks arrive on a WebView-managed background thread; Compose
     // state writes must land on the main thread.
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
