@@ -146,7 +146,7 @@ export function localizeStyleForOffline(style: StyleSpecification): StyleSpecifi
     );
     remoteRasterIds.forEach((id) => delete sources[id]);
 
-    const layers = style.layers.flatMap((layer) => {
+    const layers = style.layers.flatMap<LayerSpecification>((layer): LayerSpecification[] => {
         if ("source" in layer && remoteRasterIds.has(layer.source)) return [];
         if (layer.type !== "symbol") return [layer];
 
