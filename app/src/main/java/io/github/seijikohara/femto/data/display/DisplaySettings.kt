@@ -120,7 +120,7 @@ internal enum class OrientationSetting { AUTO, LANDSCAPE, PORTRAIT }
 internal enum class MapStyleSetting { AUTO, LIGHT, DARK }
 
 /**
- * A map colour scheme. [STANDARD] is the default: the bundled positron (light) /
+ * A map colour scheme. [STANDARD] is the bundled positron (light) /
  * dark-matter (dark) bases painted with a fixed palette that borrows OpenMapTiles'
  * readability (`scripts/build-standard-map-styles.mjs`). [ACCENT] recolours the
  * same bases with the app's Material accent. The rest are fixed OpenFreeMap styles
@@ -131,7 +131,18 @@ internal enum class MapStyleSetting { AUTO, LIGHT, DARK }
  * [DisplaySettings.mapSchemeLight] / [DisplaySettings.mapSchemeDark]). Stored by
  * name, so a choice saved before [STANDARD] existed still reads back unchanged.
  */
-internal enum class MapColorScheme { STANDARD, ACCENT, VERSATILES, POSITRON, BRIGHT, LIBERTY, DARK_MATTER, DARK, FIORD, CUSTOM }
+internal enum class MapColorScheme {
+    STANDARD,
+    ACCENT,
+    VERSATILES,
+    POSITRON,
+    BRIGHT,
+    LIBERTY,
+    DARK_MATTER,
+    DARK,
+    FIORD,
+    CUSTOM,
+}
 
 /** Default oblique-camera tilt (degrees) and zoom level for the map. */
 internal const val DEFAULT_MAP_TILT_DEG = 55
@@ -210,7 +221,7 @@ internal data class DisplaySettings(
     val assistantLaunch: AssistantLaunchSetting,
     val mapStyle: MapStyleSetting,
     // Independent colour schemes for the light and dark map contexts (which one
-    // applies follows [mapStyle] / the system theme). Both default to STANDARD.
+    // applies follows [mapStyle] / the system theme). Both default to VERSATILES.
     val mapSchemeLight: MapColorScheme,
     val mapSchemeDark: MapColorScheme,
     val mapTiltDeg: Int,
