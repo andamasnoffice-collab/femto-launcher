@@ -52,7 +52,9 @@ import io.github.seijikohara.femto.data.map.MapRuntimeSignals
 import io.github.seijikohara.femto.data.routing.OnLinePoint
 import io.github.seijikohara.femto.data.routing.RoutePoint
 import io.github.seijikohara.femto.ui.theme.LocalFemtoDarkTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 
 /**
@@ -231,20 +233,24 @@ internal fun WebMapView(
                 offlineRepository.activeMbTilesFile(location.longitude, location.latitude)
             }.onFailure { Log.w(TAG, "Could not resolve offline map region", it) }.getOrNull()
     }
-    val offlineReader =
-        remember(offlineFile, mapConfig.backend) {
+    var offlineReader by remember { mutableStateOf<ShortbreadMbTilesReader?>(null) }
+    LaunchedEffect(offlineFile, mapConfig.backend) {
+        offlineReader =
             if (mapConfig.backend == MapBackend.OSM) {
                 offlineFile?.let { file ->
-                    runCatching { ShortbreadMbTilesReader(file) }
-                        .onFailure { Log.w(TAG, "Could not open offline MBTiles file", it) }
-                        .getOrNull()
+                    withContext(Dispatchers.IO) {
+                        runCatching { ShortbreadMbTilesReader(file) }
+                            .onFailure { Log.w(TAG, "Could not open offline MBTiles file", it) }
+                            .getOrNull()
+                    }
                 }
             } else {
                 null
             }
-        }
+    }
     DisposableEffect(offlineReader) {
-        onDispose { offlineReader?.close() }
+        val reader = offlineReader
+        onDispose { reader?.close() }
     }
 
     // Renderer-death containment state (see the KDoc): bumping the generation
