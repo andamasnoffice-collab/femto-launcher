@@ -75,9 +75,10 @@ import kotlinx.coroutines.withContext
  * eases or steps between sparse fixes); a chevron marks the self-location, filled
  * with the Material primary and laid on the tilted ground.
  *
- * There is NO auto-fallback: each page relies on the map library's built-in WebGL
- * context-loss handling (`webglcontextlost`/`webglcontextrestored`) and the host
- * keeps the chosen backend regardless. The WebView renders WebGL on the GPU
+ * There is no automatic backend switch: OSM may use a saved local MBTiles extract
+ * when the network is unavailable, but the selected map backend remains unchanged.
+ * Each page relies on the map library's built-in WebGL context-loss handling
+ * (`webglcontextlost`/`webglcontextrestored`). The WebView renders WebGL on the GPU
  * (hardware-accelerated); a device that cannot hold a WebGL context gets the static
  * notice below rather than a silent blank map.
  *
@@ -270,11 +271,11 @@ internal fun WebMapView(
     // once the launcher is on screen.
     var rendererRecoveryAsked by remember { mutableStateOf(false) }
 
-    // Connectivity-recovery reload. The map's data — the OSM tiles and their TileJSON,
-    // sprite, glyphs and hosted styles, or the Google Maps script — comes from the
-    // network, so a page opened without data cannot render and cannot recover on its
-    // own (a failed fetch is never repeated): both backends report a `fatal`, the OSM
-    // page once no tile has arrived within its grace. Bumping this generation tears
+    // Connectivity-change reload. OSM can use local vector tiles when a saved
+    // MBTiles extract covers the GPS fix; styles, sprites and glyphs may still
+    // require their configured resources. The Google Maps script remains online-only.
+    // A failed fetch is never repeated by MapLibre itself, so changing connectivity
+    // rebuilds the page and gives the selected source a fresh request. Bumping this generation tears
     // down and reloads the WebView — part of pageInstance, the key of the WebView
     // and pageReady remembers below, exactly like rendererGeneration, and a key
     // of the pageFatal remember — so the resources re-fetch and a fatal gets a
