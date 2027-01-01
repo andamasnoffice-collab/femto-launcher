@@ -118,6 +118,8 @@ internal class OfflineRegionFiles(
         return savedRegions()
             .asSequence()
             .filter { record -> record.polygon.count { it.containsPoint(longitude, latitude) } % 2 == 1 }
+            // Prefer the smallest covering extract when both a parent and a sub-region are saved.
+            .sortedWith(compareBy<SavedRegionRecord> { it.sizeBytes }.thenBy { it.id })
             .map { dataFile(it.id) }
             .firstOrNull { it.isFile && it.length() > 0L }
     }
