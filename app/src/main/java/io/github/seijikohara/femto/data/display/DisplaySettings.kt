@@ -131,7 +131,7 @@ internal enum class MapStyleSetting { AUTO, LIGHT, DARK }
  * [DisplaySettings.mapSchemeLight] / [DisplaySettings.mapSchemeDark]). Stored by
  * name, so a choice saved before [STANDARD] existed still reads back unchanged.
  */
-internal enum class MapColorScheme { STANDARD, ACCENT, POSITRON, BRIGHT, LIBERTY, DARK_MATTER, DARK, FIORD, CUSTOM }
+internal enum class MapColorScheme { STANDARD, ACCENT, VERSATILES, POSITRON, BRIGHT, LIBERTY, DARK_MATTER, DARK, FIORD, CUSTOM }
 
 /** Default oblique-camera tilt (degrees) and zoom level for the map. */
 internal const val DEFAULT_MAP_TILT_DEG = 55
