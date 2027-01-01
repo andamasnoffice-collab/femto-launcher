@@ -304,7 +304,6 @@ private fun <T> storedRecordOf(
 private fun JsonElement.recordVersionOrNull(): Int? =
     ((this as? JsonObject)?.get("version") as? JsonPrimitive)?.intOrNull
 
-
 /** Ray-casting test for one packed ring of [longitude, latitude] pairs. */
 private fun List<Double>.containsPoint(
     longitude: Double,
