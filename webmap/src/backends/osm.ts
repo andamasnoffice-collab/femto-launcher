@@ -8,6 +8,7 @@
 // by name. `MapLibreMap` is the library's own alias for its `Map` export, which
 // would otherwise shadow the global `Map`.
 import { AttributionControl, MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
+import type { StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // MapLibre 6 resolves its worker through `import.meta.url`, which a bundler
 // cannot honour, so every bundled consumer must hand it the URL. `?worker&url`
@@ -60,6 +61,23 @@ declare global {
 }
 
 const DEFAULT_STYLE_URL = `${UPSTREAM_TILE_HOST}/styles/positron`;
+
+// The constructor has no transformStyle hook. In offline mode it must not boot
+// the hosted style even briefly: its sprite, glyph and raster resources are not
+// available without a connection. Android pushes the selected built-in style
+// as soon as the page is ready; applyStyle then localizes that style before it
+// is installed. This tiny local style is only the no-network bootstrap frame.
+const OFFLINE_BOOTSTRAP_STYLE: StyleSpecification = {
+    version: 8,
+    sources: {},
+    layers: [
+        {
+            id: "femto-offline-bootstrap-background",
+            type: "background",
+            paint: { "background-color": "#15191f" },
+        },
+    ],
+};
 
 // Grace period for both outcome-gated fatals (the style-load and no-tile
 // watchdogs in load-outcome.ts): long enough that a slow-but-healthy first
@@ -117,7 +135,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         const styleWatchdog = createStyleLoadWatchdog({ graceMs: LOAD_FATAL_GRACE_MS, reporter });
         const liveMap = new MapLibreMap({
             container: "map",
-            style: initialStyleUrl,
+            style: offlineTilesEnabled ? OFFLINE_BOOTSTRAP_STYLE : initialStyleUrl,
             center: [0, 0],
             zoom: 1,
             attributionControl: false,
