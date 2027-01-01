@@ -120,6 +120,7 @@ describe("localizeStyleForOffline", () => {
         const style = baseStyle();
         style.glyphs = "https://fonts.example.test/{fontstack}/{range}.pbf";
         style.sprite = "https://sprites.example.test/sprite";
+        style.terrain = { source: "rasterdem", exaggeration: 1 };
         style.layers.push({
             id: "relief",
             type: "raster",
@@ -129,6 +130,7 @@ describe("localizeStyleForOffline", () => {
 
         expect(offline.glyphs).toBeUndefined();
         expect(offline.sprite).toBeUndefined();
+        expect(offline.terrain).toBeUndefined();
         expect(offline.sources.rasterdem).toBeUndefined();
         expect(offline.sources.openmaptiles).toBeDefined();
         expect(offline.layers.some((layer) => layer.id === "relief")).toBe(false);
