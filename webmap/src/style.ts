@@ -125,15 +125,11 @@ export function resolveMapRequestUrl(
     offlineTilesEnabled: boolean,
     offlineTileJsonUrl: string,
 ): string {
-    if (
-        offlineTilesEnabled &&
-        url.startsWith(UPSTREAM_TILE_HOST) &&
-        !url.includes("/styles/") &&
-        !url.includes("/fonts/") &&
-        !url.includes("/sprite")
-    ) {
-        return offlineTileJsonUrl;
-    }
+    const isOpenFreeMapTileJson =
+        url === `${UPSTREAM_TILE_HOST}/planet` ||
+        url.startsWith(`${UPSTREAM_TILE_HOST}/planet?`) ||
+        url === `${UPSTREAM_TILE_HOST}/planet.json`;
+    if (offlineTilesEnabled && isOpenFreeMapTileJson) return offlineTileJsonUrl;
     return rewriteHost(url, UPSTREAM_TILE_HOST, tileHost);
 }
 
