@@ -15,6 +15,7 @@ import {
     clampMarkerPos,
     DEFAULT_TERRAIN_TILEJSON_URL,
     injectFeatures,
+    localizeStyleForOffline,
     MAX_MARKER_DROP,
     MAX_MARKER_RISE,
     markerDrop,
@@ -113,6 +114,58 @@ function paintOf(style: StyleSpecification, id: string): Record<string, unknown>
     if (layer === undefined) throw new Error(`the style has no layer ${id}`);
     return layer.paint;
 }
+
+describe("localizeStyleForOffline", () => {
+    it("removes remote raster, sprite and glyph dependencies while keeping vector data", () => {
+        const style = baseStyle();
+        style.glyphs = "https://fonts.example.test/{fontstack}/{range}.pbf";
+        style.sprite = "https://sprites.example.test/sprite";
+        style.layers.push({
+            id: "relief",
+            type: "raster",
+            source: "rasterdem",
+        });
+        const offline = localizeStyleForOffline(style);
+
+        expect(offline.glyphs).toBeUndefined();
+        expect(offline.sprite).toBeUndefined();
+        expect(offline.sources.rasterdem).toBeUndefined();
+        expect(offline.sources.openmaptiles).toBeDefined();
+        expect(offline.layers.some((layer) => layer.id === "relief")).toBe(false);
+        expect(offline.layers.some((layer) => layer.id === "highway_minor")).toBe(true);
+    });
+
+    it("keeps text labels with local system fonts and drops sprite-only icon layers", () => {
+        const style = baseStyle();
+        style.layers.push({
+            id: "place-label",
+            type: "symbol",
+            source: "openmaptiles",
+            "source-layer": "place",
+            layout: {
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "icon-image": "place-icon",
+            },
+        });
+        style.layers.push({
+            id: "icon-only",
+            type: "symbol",
+            source: "openmaptiles",
+            "source-layer": "place",
+            layout: { "icon-image": "place-icon" },
+        });
+        const offline = localizeStyleForOffline(style);
+        const label = offline.layers.find((layer) => layer.id === "place-label");
+
+        expect(label?.type).toBe("symbol");
+        if (label?.type === "symbol") {
+            expect(label.layout?.["text-font"]).toEqual(["sans-serif"]);
+            expect(label.layout?.["icon-image"]).toBeUndefined();
+        }
+        expect(offline.layers.some((layer) => layer.id === "icon-only")).toBe(false);
+    });
+});
 
 describe("resolveMapRequestUrl", () => {
     const localTileJson = "https://appassets.androidplatform.net/offline/tilejson.json";
