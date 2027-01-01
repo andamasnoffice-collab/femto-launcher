@@ -21,6 +21,8 @@ internal fun Color.toCssHex(): String = "#%06X".format(0xFFFFFF and toArgb())
 // compatibility contract, guarded by TileHostContractTest.
 internal const val OFM_STYLE_BASE = "https://tiles.openfreemap.org/styles/"
 internal const val POSITRON_STYLE_URL = OFM_STYLE_BASE + "positron"
+internal const val VERSATILES_LIGHT_STYLE_URL = "https://tiles.versatiles.org/assets/styles/colorful/style.json"
+internal const val VERSATILES_DARK_STYLE_URL = "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json"
 internal const val LIGHT_STYLE_ASSET = "map/light.json"
 internal const val DARK_STYLE_ASSET = "map/dark.json"
 internal const val STANDARD_LIGHT_STYLE_ASSET = "map/standard-light.json"
@@ -65,6 +67,10 @@ internal fun mapStyleRefFor(
 
         MapColorScheme.ACCENT -> {
             MapStyleRef.Accent(if (isDark) DARK_STYLE_ASSET else LIGHT_STYLE_ASSET)
+        }
+
+        MapColorScheme.VERSATILES -> {
+            MapStyleRef.Hosted(if (isDark) VERSATILES_DARK_STYLE_URL else VERSATILES_LIGHT_STYLE_URL, custom = true)
         }
 
         MapColorScheme.POSITRON -> {
