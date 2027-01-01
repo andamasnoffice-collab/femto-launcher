@@ -671,9 +671,7 @@ describe("markerPadLeft", () => {
 });
 
 describe("markerSpot", () => {
-    it(
-        "shifts the marker to the middle of the strip beside the cards and drops it per markerPos",
-        () => {
+    it("shifts the marker around cards and drops it", () => {
         const layout = { markerPos: 70, bottomSafe: 0.1, rightSafe: 0.428, leftSafe: 0 };
         expect(markerSpot(layout)).toEqual({
             x: -markerXFraction(0.428),
