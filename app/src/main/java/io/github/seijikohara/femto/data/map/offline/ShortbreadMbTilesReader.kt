@@ -21,7 +21,10 @@ internal class ShortbreadMbTilesReader(
     val minZoom: Int = database.metadataZoomOrNull("minzoom")?.coerceIn(0, 22) ?: 0
     val maxZoom: Int = database.metadataZoomOrNull("maxzoom")?.coerceIn(minZoom, 22) ?: maxOf(minZoom, 14)
     private val cache = object : LruCache<String, ByteArray>(cacheBytes) {
-        override fun sizeOf(key: String, value: ByteArray): Int = value.size.coerceAtLeast(1)
+        override fun sizeOf(
+            key: String,
+            value: ByteArray,
+        ): Int = value.size.coerceAtLeast(1)
     }
 
     /** Returns a converted vector tile, or null when the requested tile is not stored or cannot be decoded. */
