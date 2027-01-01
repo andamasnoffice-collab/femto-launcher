@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -216,13 +217,18 @@ internal fun WebMapView(
     val tileHosts =
         remember(pageKey.tileHostOverride) { mapTileHosts(pageKey.tileHostOverride, BuildConfig.MAP_TILE_HOST) }
 
+    // Observe saved-region changes as well as GPS movement, so a download completed while
+    // the vehicle is stationary becomes available without restarting the launcher.
+    val offlineRepository = remember(context) { OfflineRegionRepository.get(context) }
+    val offlineRegions by offlineRepository.state.collectAsState()
+    LaunchedEffect(offlineRepository) { offlineRepository.load() }
     // Resolve the saved extract that contains the current GPS fix. The repository performs
     // the disk lookup on IO; File equality keeps the reader stable between fixes in one region.
     var offlineFile by remember { mutableStateOf<File?>(null) }
-    LaunchedEffect(location.latitude, location.longitude) {
+    LaunchedEffect(location.latitude, location.longitude, offlineRegions.saved) {
         offlineFile =
             runCatching {
-                OfflineRegionRepository.get(context).activeMbTilesFile(location.longitude, location.latitude)
+                offlineRepository.activeMbTilesFile(location.longitude, location.latitude)
             }.onFailure { Log.w(TAG, "Could not resolve offline map region", it) }.getOrNull()
     }
     val offlineReader =
