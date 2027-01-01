@@ -16,14 +16,15 @@ internal class OfflineMbTilesPathHandler(
 ) : WebViewAssetLoader.PathHandler {
     override fun handle(path: String): InputStream? {
         if (path == "tilejson.json") {
+            val activeReader = reader() ?: return null
             val tileJson = """
                 {
                   "tilejson": "3.0.0",
                   "name": "Femto offline map",
                   "scheme": "xyz",
                   "tiles": ["https://appassets.androidplatform.net/offline/{z}/{x}/{y}.pbf"],
-                  "minzoom": 0,
-                  "maxzoom": 14,
+                  "minzoom": ${activeReader.minZoom},
+                  "maxzoom": ${activeReader.maxZoom},
                   "attribution": "© OpenStreetMap contributors"
                 }
             """.trimIndent()
