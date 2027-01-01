@@ -183,6 +183,17 @@ describe("resolveMapRequestUrl", () => {
         ).toBe(localTileJson);
     });
 
+    it("routes VersaTiles vector TileJSON to local MBTiles while offline", () => {
+        expect(
+            resolveMapRequestUrl(
+                "https://tiles.versatiles.org/tiles/osm-vector/tiles.json",
+                UPSTREAM_TILE_HOST,
+                true,
+                localTileJson,
+            ),
+        ).toBe(localTileJson);
+    });
+
     it("keeps styles, sprites and glyphs separate from vector tile routing", () => {
         for (const suffix of [
             "/styles/positron",
