@@ -133,6 +133,37 @@ export function resolveMapRequestUrl(
     return rewriteHost(url, UPSTREAM_TILE_HOST, tileHost);
 }
 
+/**
+ * Remove remote-only decorations from a built-in style for a true offline render.
+ * MapLibre GL JS can render text with local system fonts when the glyphs URL is absent.
+ */
+export function localizeStyleForOffline(style: StyleSpecification): StyleSpecification {
+    const sources = { ...(style.sources ?? {}) };
+    const remoteRasterIds = new Set(
+        Object.entries(sources)
+            .filter(([, source]) => source.type === "raster")
+            .map(([id]) => id),
+    );
+    remoteRasterIds.forEach((id) => delete sources[id]);
+
+    const layers = style.layers.flatMap((layer) => {
+        if ("source" in layer && remoteRasterIds.has(layer.source)) return [];
+        if (layer.type !== "symbol") return [layer];
+
+        const layout = { ...(layer.layout ?? {}) } as Record<string, unknown>;
+        const hasText = layout["text-field"] !== undefined;
+        delete layout["icon-image"];
+        if (!hasText) return [];
+        layout["text-font"] = ["sans-serif"];
+        return [{ ...layer, layout } as LayerSpecification];
+    });
+
+    const offlineStyle: StyleSpecification = { ...style, sources, layers };
+    delete offlineStyle.glyphs;
+    delete offlineStyle.sprite;
+    return offlineStyle;
+}
+
 const ACCENT_LAND = recolorData.accentLandLayers;
 
 // The lowest the self-marker drops below centre, as a fraction of map height,
