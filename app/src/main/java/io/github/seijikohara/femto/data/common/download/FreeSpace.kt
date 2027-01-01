@@ -27,4 +27,8 @@ internal fun StorageManager.allocatableBytesOrZero(dir: File): Long =
         getAllocatableBytes(getUuidForPath(dir))
     } catch (_: IOException) {
         0L
+    } catch (_: RuntimeException) {
+        // Robolectric and some vendor storage services can fail while resolving a volume UUID.
+        // Storage capacity is advisory; an unavailable answer must not prevent the map UI from opening.
+        0L
     }
