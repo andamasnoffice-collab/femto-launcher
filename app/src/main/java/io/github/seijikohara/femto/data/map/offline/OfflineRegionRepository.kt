@@ -203,6 +203,20 @@ internal class OfflineRegionRepository internal constructor(
         }
     }
 
+    /**
+     * Find a downloaded MBTiles file covering the supplied GPS position.
+     * The lookup runs on IO and is ordered with deletes/download commits.
+     */
+    suspend fun activeMbTilesFile(
+        longitude: Double,
+        latitude: Double,
+    ): File? {
+        load()
+        return lock.withLock {
+            withContext(ioDispatcher) { files.savedDataFileContaining(longitude, latitude) }
+        }
+    }
+
     /** Remove a saved region's files; an id that is not saved changes nothing. */
     override suspend fun delete(regionId: String) {
         load()
