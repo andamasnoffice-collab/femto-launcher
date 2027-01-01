@@ -630,7 +630,7 @@ internal fun WebMapView(
                     mapConfig = mapConfig,
                     googleDark = googleDark,
                     googleMapsBackend = googleMapsBackend,
-                    offlineTilesEnabled = !online && offlineReader != null,
+                    offlineTilesEnabled = !online && offlineReader != null && customStyleUrl.isBlank(),
                     mapPage = mapPage,
                     mainHandler = mainHandler,
                     // Run on the main thread, posted by the bridge. The
