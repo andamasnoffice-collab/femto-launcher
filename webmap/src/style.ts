@@ -161,6 +161,7 @@ export function localizeStyleForOffline(style: StyleSpecification): StyleSpecifi
     const offlineStyle: StyleSpecification = { ...style, sources, layers };
     delete offlineStyle.glyphs;
     delete offlineStyle.sprite;
+    delete offlineStyle.terrain;
     return offlineStyle;
 }
 
