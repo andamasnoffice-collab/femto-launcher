@@ -28,7 +28,7 @@ import {
     type AccentColors,
     injectFeatures,
     NON_TILE_HOST_SOURCE_IDS,
-    rewriteHost,
+    resolveMapRequestUrl,
     UPSTREAM_TILE_HOST,
 } from "../style";
 import { installLongPress } from "./osm-long-press";
@@ -124,14 +124,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
             // TileJSON whose tile template is served by Android from MBTiles.
             // Style, sprite and glyph requests retain their normal handling.
             transformRequest: (url) => ({
-                url:
-                    offlineTilesEnabled &&
-                    url.startsWith(UPSTREAM_TILE_HOST) &&
-                    !url.includes("/styles/") &&
-                    !url.includes("/fonts/") &&
-                    !url.includes("/sprite")
-                        ? offlineTileJsonUrl
-                        : rewriteHost(url, UPSTREAM_TILE_HOST, tileHost),
+                url: resolveMapRequestUrl(url, tileHost, offlineTilesEnabled, offlineTileJsonUrl),
             }),
         });
         // Log the first rendered frame once, then detach: "render" fires on
