@@ -141,7 +141,7 @@ export function localizeStyleForOffline(style: StyleSpecification): StyleSpecifi
     const sources = { ...(style.sources ?? {}) };
     const remoteRasterIds = new Set(
         Object.entries(sources)
-            .filter(([, source]) => source.type === "raster")
+            .filter(([, source]) => source.type === "raster" || source.type === "raster-dem")
             .map(([id]) => id),
     );
     remoteRasterIds.forEach((id) => delete sources[id]);
