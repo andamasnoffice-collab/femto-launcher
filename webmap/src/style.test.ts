@@ -184,7 +184,11 @@ describe("resolveMapRequestUrl", () => {
     });
 
     it("keeps styles, sprites and glyphs separate from vector tile routing", () => {
-        for (const suffix of ["/styles/positron", "/styles/positron/sprite", "/fonts/Open Sans/0-255.pbf"]) {
+        for (const suffix of [
+            "/styles/positron",
+            "/styles/positron/sprite",
+            "/fonts/Open Sans/0-255.pbf",
+        ]) {
             expect(
                 resolveMapRequestUrl(
                     `${UPSTREAM_TILE_HOST}${suffix}`,
@@ -667,7 +671,9 @@ describe("markerPadLeft", () => {
 });
 
 describe("markerSpot", () => {
-    it("shifts the marker to the middle of the strip beside the cards and drops it per markerPos", () => {
+    it(
+        "shifts the marker to the middle of the strip beside the cards and drops it per markerPos",
+        () => {
         const layout = { markerPos: 70, bottomSafe: 0.1, rightSafe: 0.428, leftSafe: 0 };
         expect(markerSpot(layout)).toEqual({
             x: -markerXFraction(0.428),
