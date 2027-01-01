@@ -138,7 +138,7 @@ export function resolveMapRequestUrl(
  * MapLibre GL JS can render text with local system fonts when the glyphs URL is absent.
  */
 export function localizeStyleForOffline(style: StyleSpecification): StyleSpecification {
-    const sources = { ...(style.sources ?? {}) };
+    const sources = { ...style.sources };
     const remoteRasterIds = new Set(
         Object.entries(sources)
             .filter(([, source]) => source.type === "raster" || source.type === "raster-dem")
@@ -150,12 +150,12 @@ export function localizeStyleForOffline(style: StyleSpecification): StyleSpecifi
         if ("source" in layer && remoteRasterIds.has(layer.source)) return [];
         if (layer.type !== "symbol") return [layer];
 
-        const layout = { ...(layer.layout ?? {}) } as Record<string, unknown>;
+        const layout = { ...layer.layout };
         const hasText = layout["text-field"] !== undefined;
         delete layout["icon-image"];
         if (!hasText) return [];
         layout["text-font"] = ["sans-serif"];
-        return [{ ...layer, layout } as LayerSpecification];
+        return [{ ...layer, layout }];
     });
 
     const offlineStyle: StyleSpecification = { ...style, sources, layers };
