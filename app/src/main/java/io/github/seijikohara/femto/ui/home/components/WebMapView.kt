@@ -180,11 +180,6 @@ internal fun WebMapView(
             isDark,
             mapConfig.customStyleUrl,
         )
-    // The page reads its initial style URL from the bridge at load time, and a
-    // scheme change pushes into the live page instead of rebuilding the WebView —
-    // so the getter must see the current scheme, not the one captured when the
-    // bridge object was created.
-    val currentStyleUrl by rememberUpdatedState(styleUrl(styleRef))
 
     // Whether the launcher is on screen (the host lifecycle at STARTED or above).
     // The reloads and rebuilds below wait for it: a reload behind another app
@@ -253,6 +248,18 @@ internal fun WebMapView(
         val reader = offlineReader
         onDispose { reader?.close() }
     }
+
+    // A remote style document cannot be fetched during an outage. Use the
+    // bundled OpenMapTiles-compatible style with the local Shortbread MBTiles
+    // reader, while keeping VersaTiles as the selected online style.
+    val offlineTilesEnabled = !online && offlineReader != null && mapConfig.backend == MapBackend.OSM
+    val effectiveStyleRef =
+        if (offlineTilesEnabled) {
+            mapStyleRefFor(MapColorScheme.STANDARD, isDark)
+        } else {
+            styleRef
+        }
+    val currentStyleUrl by rememberUpdatedState(styleUrl(effectiveStyleRef))
 
     // Renderer-death containment state (see the KDoc): bumping the generation
     // rebuilds the WebView after the renderer process dies; once deaths repeat
@@ -631,7 +638,7 @@ internal fun WebMapView(
                     mapConfig = mapConfig,
                     googleDark = googleDark,
                     googleMapsBackend = googleMapsBackend,
-                    offlineTilesEnabled = !online && offlineReader != null && customStyleUrl.isBlank(),
+                    offlineTilesEnabled = offlineTilesEnabled,
                     mapPage = mapPage,
                     mainHandler = mainHandler,
                     // Run on the main thread, posted by the bridge. The
