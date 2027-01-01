@@ -53,12 +53,16 @@ class OfflineRegionFilesTest {
     fun `saved data lookup returns only a region containing the GPS point`() {
         val files = files()
         val region = saved(id = "test/box", sizeBytes = 5).copy(
-            polygon = listOf(listOf(0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0, 0.0, 0.0)),
+            polygon = listOf(
+                listOf(0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0, 0.0, 0.0),
+                listOf(4.0, 4.0, 6.0, 4.0, 6.0, 6.0, 4.0, 6.0, 4.0, 4.0),
+            ),
         )
         files.partFile(region.id).resizeSparse(5)
         assertTrue(files.commit(region))
 
-        assertEquals(files.dataFile(region.id), files.savedDataFileContaining(5.0, 5.0))
+        assertEquals(files.dataFile(region.id), files.savedDataFileContaining(2.0, 2.0))
+        assertNull(files.savedDataFileContaining(5.0, 5.0))
         assertNull(files.savedDataFileContaining(15.0, 5.0))
         assertNull(files.savedDataFileContaining(Double.NaN, 5.0))
     }
