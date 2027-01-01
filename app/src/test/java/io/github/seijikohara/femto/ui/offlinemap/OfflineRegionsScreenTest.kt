@@ -40,7 +40,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Date
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * What the Saved map regions sheet draws from its state, beyond the ViewModel's mapping: the storage line, the
@@ -488,8 +488,8 @@ class OfflineRegionsScreenTest {
     }
 
     @Test
-    fun `the stable build the unit tests run on does not offer saved regions`() {
-        assertFalse(context.resources.getBoolean(R.bool.offline_regions_enabled))
+    fun `the stable build offers saved regions when the feature is enabled`() {
+        assertTrue(context.resources.getBoolean(R.bool.offline_regions_enabled))
     }
 
     private fun size(bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
