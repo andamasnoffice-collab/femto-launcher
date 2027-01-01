@@ -22,11 +22,11 @@ class MapSchemeTest {
     @Test
     fun `versatiles resolves to its hosted light and dark styles with native attribution`() {
         assertEquals(
-            MapStyleRef.Hosted(VERSATILES_LIGHT_STYLE_URL, custom = true),
+            MapStyleRef.Hosted(VERSATILES_LIGHT_STYLE_URL),
             mapStyleRefFor(MapColorScheme.VERSATILES, isDark = false),
         )
         assertEquals(
-            MapStyleRef.Hosted(VERSATILES_DARK_STYLE_URL, custom = true),
+            MapStyleRef.Hosted(VERSATILES_DARK_STYLE_URL),
             mapStyleRefFor(MapColorScheme.VERSATILES, isDark = true),
         )
     }
