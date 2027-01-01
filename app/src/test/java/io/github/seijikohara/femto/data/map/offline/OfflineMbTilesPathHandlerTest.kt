@@ -1,7 +1,6 @@
 package io.github.seijikohara.femto.data.map.offline
 
 import org.junit.Test
-import kotlin.test.assertContains
 import kotlin.test.assertNull
 
 class OfflineMbTilesPathHandlerTest {
