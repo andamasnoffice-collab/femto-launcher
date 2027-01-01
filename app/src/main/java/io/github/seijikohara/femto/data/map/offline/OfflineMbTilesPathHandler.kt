@@ -1,8 +1,8 @@
 package io.github.seijikohara.femto.data.map.offline
 
+import android.webkit.WebResourceResponse
 import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
-import java.io.InputStream
 
 /**
  * Serves MapLibre's XYZ vector-tile requests from the currently active MBTiles reader.
@@ -14,10 +14,11 @@ import java.io.InputStream
 internal class OfflineMbTilesPathHandler(
     private val reader: () -> ShortbreadMbTilesReader?,
 ) : WebViewAssetLoader.PathHandler {
-    override fun handle(path: String): InputStream? {
+    override fun handle(path: String): WebResourceResponse? {
         if (path == "tilejson.json") {
             val activeReader = reader() ?: return null
-            val tileJson = """
+            val tileJson =
+                """
                 {
                   "tilejson": "3.0.0",
                   "name": "Femto offline map",
@@ -28,7 +29,11 @@ internal class OfflineMbTilesPathHandler(
                   "attribution": "© OpenStreetMap contributors"
                 }
             """.trimIndent()
-            return ByteArrayInputStream(tileJson.toByteArray(Charsets.UTF_8))
+            return WebResourceResponse(
+                "application/json",
+                "UTF-8",
+                ByteArrayInputStream(tileJson.toByteArray(Charsets.UTF_8)),
+            )
         }
 
         val parts = path.split('/')
@@ -49,6 +54,10 @@ internal class OfflineMbTilesPathHandler(
                 // A WebView being replaced can finish a request while its reader is being retired.
                 null
             } ?: return null
-        return ByteArrayInputStream(tile)
+        return WebResourceResponse(
+            "application/x-protobuf",
+            null,
+            ByteArrayInputStream(tile),
+        )
     }
 }
