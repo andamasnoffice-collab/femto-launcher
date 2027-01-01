@@ -29,7 +29,11 @@ internal class ShortbreadMbTilesReader(
 
     /** Returns a converted vector tile, or null when the requested tile is not stored or cannot be decoded. */
     @Synchronized
-    fun tileOrNull(zoom: Int, x: Int, xyzY: Int): ByteArray? {
+    fun tileOrNull(
+        zoom: Int,
+        x: Int,
+        xyzY: Int,
+    ): ByteArray? {
         if (zoom !in 0..22) return null
         val side = 1 shl zoom
         if (x !in 0 until side || xyzY !in 0 until side) return null
@@ -37,12 +41,13 @@ internal class ShortbreadMbTilesReader(
         cache.get(key)?.let { return it }
 
         val tmsY = side - 1 - xyzY
-        val raw = database.rawQuery(
-            "SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ? LIMIT 1",
-            arrayOf(zoom.toString(), x.toString(), tmsY.toString()),
-        ).use { cursor ->
-            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getBlob(0) else null
-        } ?: return null
+        val raw = database
+            .rawQuery(
+                "SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ? LIMIT 1",
+                arrayOf(zoom.toString(), x.toString(), tmsY.toString()),
+            ).use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getBlob(0) else null
+            } ?: return null
 
         val converted = ShortbreadConverter.convertOrNull(zoom, raw)?.takeIf { it.isNotEmpty() } ?: return null
         cache.put(key, converted)
@@ -58,7 +63,10 @@ internal class ShortbreadMbTilesReader(
     private companion object {
         const val DEFAULT_CACHE_BYTES = 8 * 1024 * 1024
 
-        fun openValidatedDatabase(file: File, cacheBytes: Int): SQLiteDatabase {
+        fun openValidatedDatabase(
+            file: File,
+            cacheBytes: Int,
+        ): SQLiteDatabase {
             require(cacheBytes > 0) { "Tile cache size must be positive" }
             require(file.isFile) { "MBTiles file does not exist" }
             val database = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
@@ -77,7 +85,6 @@ internal class ShortbreadMbTilesReader(
         }
     }
 }
-
 
 /** Read a standard MBTiles zoom metadata value without making metadata mandatory. */
 private fun SQLiteDatabase.metadataZoomOrNull(name: String): Int? =
