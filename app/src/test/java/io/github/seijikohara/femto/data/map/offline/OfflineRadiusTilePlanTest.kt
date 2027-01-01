@@ -8,7 +8,12 @@ import kotlin.test.assertTrue
 class OfflineRadiusTilePlanTest {
     @Test
     fun `includes the centre tile at every requested zoom`() {
-        val tiles = OfflineRadiusTilePlan.tiles(longitude = 110.0, latitude = -7.0, radiusMeters = 5_000)
+        val tiles =
+            OfflineRadiusTilePlan.tiles(
+                longitude = 110.0,
+                latitude = -7.0,
+                radiusMeters = 5_000,
+            )
         for (zoom in 6..16) {
             val side = 1 shl zoom
             val x = kotlin.math.floor((110.0 + 180.0) / 360.0 * side).toInt()
