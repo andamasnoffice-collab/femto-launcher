@@ -109,6 +109,20 @@ internal class OfflineRegionFiles(
     fun savedRegions(): List<SavedRegionRecord> =
         recordFiles().mapNotNull { it.storedRecord(SavedRegionRecord.serializer()).recordOrNull() }
 
+    /**
+     * The saved MBTiles extract whose outer polygon contains the current position.
+     * Rings are packed longitude/latitude pairs; inner rings are holes.
+     */
+    fun savedDataFileContaining(longitude: Double, latitude: Double): File? {
+        if (!longitude.isFinite() || !latitude.isFinite()) return null
+        return savedRegions()
+            .asSequence()
+            .filter { record -> record.polygon.firstOrNull()?.let { it.containsPoint(longitude, latitude) } == true }
+            .filterNot { record -> record.polygon.drop(1).any { it.containsPoint(longitude, latitude) } }
+            .map { dataFile(it.id) }
+            .firstOrNull { it.isFile && it.length() > 0L }
+    }
+
     fun pendingOrNull(): PendingDownloadRecord? =
         pendingFile.storedRecord(PendingDownloadRecord.serializer()).recordOrNull()
 
@@ -285,3 +299,26 @@ private fun <T> storedRecordOf(
 
 private fun JsonElement.recordVersionOrNull(): Int? =
     ((this as? JsonObject)?.get("version") as? JsonPrimitive)?.intOrNull
+
+
+/** Ray-casting test for one packed ring of [longitude, latitude] pairs. */
+private fun List<Double>.containsPoint(longitude: Double, latitude: Double): Boolean {
+    if (size < 6 || size % 2 != 0) return false
+    var inside = false
+    var previous = size - 2
+    var current = 0
+    while (current < size) {
+        val currentLon = this[current]
+        val currentLat = this[current + 1]
+        val previousLon = this[previous]
+        val previousLat = this[previous + 1]
+        if ((currentLat > latitude) != (previousLat > latitude)) {
+            val crossingLon = (previousLon - currentLon) * (latitude - currentLat) /
+                (previousLat - currentLat) + currentLon
+            if (longitude < crossingLon) inside = !inside
+        }
+        previous = current
+        current += 2
+    }
+    return inside
+}
