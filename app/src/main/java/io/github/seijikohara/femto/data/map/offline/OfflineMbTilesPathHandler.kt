@@ -40,7 +40,14 @@ internal class OfflineMbTilesPathHandler(
         val y = yText.removeSuffix(".pbf").toIntOrNull() ?: return null
         if (zoom !in 0..22) return null
 
-        val tile = reader()?.tileOrNull(zoom, x, y) ?: return null
+        val activeReader = reader() ?: return null
+        val tile =
+            try {
+                activeReader.tileOrNull(zoom, x, y)
+            } catch (_: IllegalStateException) {
+                // A WebView being replaced can finish a request while its reader is being retired.
+                null
+            } ?: return null
         return ByteArrayInputStream(tile)
     }
 }
