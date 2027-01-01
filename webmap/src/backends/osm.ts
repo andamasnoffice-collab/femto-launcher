@@ -27,6 +27,7 @@ import type { RouteAlternatives, RouteLine } from "../route";
 import {
     type AccentColors,
     injectFeatures,
+    localizeStyleForOffline,
     NON_TILE_HOST_SOURCE_IDS,
     resolveMapRequestUrl,
     UPSTREAM_TILE_HOST,
@@ -191,7 +192,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         function applyStyle(): void {
             liveMap.setStyle(state.currentStyleUrl, {
                 transformStyle: (_previous, next) =>
-                    injectFeatures(next, {
+                    injectFeatures(offlineTilesEnabled ? localizeStyleForOffline(next) : next, {
                         buildings: state.buildings,
                         terrain: state.terrain,
                         accent: state.accentColors,
