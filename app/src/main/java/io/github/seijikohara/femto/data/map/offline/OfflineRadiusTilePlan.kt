@@ -63,8 +63,12 @@ internal object OfflineRadiusTilePlan {
                 for (y in minY..maxY) {
                     val bounds = bounds(x, y, zoom)
                     // Shift the tile bounds onto the same longitude copy as the centre near the antimeridian.
-                    val longitudeShift = 360.0 * kotlin.math.round((longitude - (bounds.west + bounds.east) / 2.0) / 360.0)
-                    val closestLongitude = longitude.coerceIn(bounds.west + longitudeShift, bounds.east + longitudeShift)
+                    val longitudeShift =
+                        360.0 * kotlin.math.round((longitude - (bounds.west + bounds.east) / 2.0) / 360.0)
+                    val closestLongitude = longitude.coerceIn(
+                        bounds.west + longitudeShift,
+                        bounds.east + longitudeShift,
+                    )
                     val closestLatitude = latitude.coerceIn(bounds.south, bounds.north)
                     if (distanceMeters(latitude, longitude, closestLatitude, closestLongitude) <= radiusMeters) {
                         result += RadiusTile(zoom, x, y)
