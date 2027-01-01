@@ -129,7 +129,11 @@ export function resolveMapRequestUrl(
         url === `${UPSTREAM_TILE_HOST}/planet` ||
         url.startsWith(`${UPSTREAM_TILE_HOST}/planet?`) ||
         url === `${UPSTREAM_TILE_HOST}/planet.json`;
-    if (offlineTilesEnabled && isOpenFreeMapTileJson) return offlineTileJsonUrl;
+    const isVersaTilesVectorTileJson =
+        url === "https://tiles.versatiles.org/tiles/osm-vector/tiles.json";
+    if (offlineTilesEnabled && (isOpenFreeMapTileJson || isVersaTilesVectorTileJson)) {
+        return offlineTileJsonUrl;
+    }
     return rewriteHost(url, UPSTREAM_TILE_HOST, tileHost);
 }
 
