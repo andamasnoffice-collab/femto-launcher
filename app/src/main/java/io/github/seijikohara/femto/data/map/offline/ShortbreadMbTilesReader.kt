@@ -72,10 +72,11 @@ internal class ShortbreadMbTilesReader(
             val database = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
             return try {
                 val hasTiles =
-                    database.rawQuery(
-                        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tiles'",
-                        null,
-                    ).use { it.moveToFirst() }
+                    database
+                        .rawQuery(
+                            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tiles'",
+                            null,
+                        ).use { it.moveToFirst() }
                 require(hasTiles) { "MBTiles file has no tiles table" }
                 database
             } catch (failure: Throwable) {
