@@ -70,7 +70,7 @@ internal fun mapStyleRefFor(
         }
 
         MapColorScheme.VERSATILES -> {
-            MapStyleRef.Hosted(if (isDark) VERSATILES_DARK_STYLE_URL else VERSATILES_LIGHT_STYLE_URL, custom = true)
+            MapStyleRef.Hosted(if (isDark) VERSATILES_DARK_STYLE_URL else VERSATILES_LIGHT_STYLE_URL)
         }
 
         MapColorScheme.POSITRON -> {
@@ -123,7 +123,10 @@ internal fun mapStyleRefFor(
 internal fun showsNativeAttribution(
     backend: MapBackend,
     styleRef: MapStyleRef,
-) = backend == MapBackend.OSM && !(styleRef is MapStyleRef.Hosted && styleRef.custom)
+) =
+    backend == MapBackend.OSM &&
+        !(styleRef is MapStyleRef.Hosted &&
+            (styleRef.custom || styleRef.url.startsWith("https://tiles.versatiles.org/")))
 
 /**
  * The Material colours the ACCENT scheme paints onto the map, as "#rrggbb" hex.
