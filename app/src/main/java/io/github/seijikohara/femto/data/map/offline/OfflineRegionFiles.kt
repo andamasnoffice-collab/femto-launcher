@@ -113,7 +113,10 @@ internal class OfflineRegionFiles(
      * The saved MBTiles extract whose MultiPolygon contains the current position.
      * Rings are packed longitude/latitude pairs; even-odd containment handles holes and separate islands.
      */
-    fun savedDataFileContaining(longitude: Double, latitude: Double): File? {
+    fun savedDataFileContaining(
+        longitude: Double,
+        latitude: Double,
+    ): File? {
         if (!longitude.isFinite() || !latitude.isFinite()) return null
         return savedRegions()
             .asSequence()
@@ -303,7 +306,10 @@ private fun JsonElement.recordVersionOrNull(): Int? =
 
 
 /** Ray-casting test for one packed ring of [longitude, latitude] pairs. */
-private fun List<Double>.containsPoint(longitude: Double, latitude: Double): Boolean {
+private fun List<Double>.containsPoint(
+    longitude: Double,
+    latitude: Double,
+): Boolean {
     if (size < 6 || size % 2 != 0) return false
     var inside = false
     var previous = size - 2
