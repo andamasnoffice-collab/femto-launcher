@@ -62,7 +62,9 @@ internal object OfflineRadiusTilePlan {
                 val x = Math.floorMod(rawX, side)
                 for (y in minY..maxY) {
                     val bounds = bounds(x, y, zoom)
-                    val closestLongitude = longitude.coerceIn(bounds.west, bounds.east)
+                    // Shift the tile bounds onto the same longitude copy as the centre near the antimeridian.
+                    val longitudeShift = 360.0 * kotlin.math.round((longitude - (bounds.west + bounds.east) / 2.0) / 360.0)
+                    val closestLongitude = longitude.coerceIn(bounds.west + longitudeShift, bounds.east + longitudeShift)
                     val closestLatitude = latitude.coerceIn(bounds.south, bounds.north)
                     if (distanceMeters(latitude, longitude, closestLatitude, closestLongitude) <= radiusMeters) {
                         result += RadiusTile(zoom, x, y)
@@ -73,20 +75,35 @@ internal object OfflineRadiusTilePlan {
         return result.distinct().sortedWith(compareBy<RadiusTile> { it.zoom }.thenBy { it.y }.thenBy { it.x })
     }
 
-    private data class Bounds(val west: Double, val south: Double, val east: Double, val north: Double)
+    private data class Bounds(
+        val west: Double,
+        val south: Double,
+        val east: Double,
+        val north: Double,
+    )
 
-    private fun tileX(longitude: Double, zoom: Int): Int {
+    private fun tileX(
+        longitude: Double,
+        zoom: Int,
+    ): Int {
         val side = 1 shl zoom
         return kotlin.math.floor((longitude + 180.0) / 360.0 * side).toInt()
     }
 
-    private fun tileY(latitude: Double, zoom: Int): Int {
+    private fun tileY(
+        latitude: Double,
+        zoom: Int,
+    ): Int {
         val lat = Math.toRadians(latitude.coerceIn(-MAX_MERCATOR_LATITUDE, MAX_MERCATOR_LATITUDE))
         val side = 1 shl zoom
         return kotlin.math.floor((1.0 - asinh(tan(lat)) / PI) / 2.0 * side).toInt()
     }
 
-    private fun bounds(x: Int, y: Int, zoom: Int): Bounds {
+    private fun bounds(
+        x: Int,
+        y: Int,
+        zoom: Int,
+    ): Bounds {
         val side = 1 shl zoom
         val west = x.toDouble() / side * 360.0 - 180.0
         val east = (x + 1.0) / side * 360.0 - 180.0
@@ -95,7 +112,12 @@ internal object OfflineRadiusTilePlan {
         return Bounds(west, south, east, north)
     }
 
-    private fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    private fun distanceMeters(
+        lat1: Double,
+        lon1: Double,
+        lat2: Double,
+        lon2: Double,
+    ): Double {
         val dLat = Math.toRadians(lat2 - lat1)
         val dLon = Math.toRadians(lon2 - lon1)
         val a = sin(dLat / 2).pow(2) +
