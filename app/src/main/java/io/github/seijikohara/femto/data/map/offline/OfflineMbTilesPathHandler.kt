@@ -28,7 +28,7 @@ internal class OfflineMbTilesPathHandler(
                   "maxzoom": ${activeReader.maxZoom},
                   "attribution": "© OpenStreetMap contributors"
                 }
-            """.trimIndent()
+                """.trimIndent()
             return WebResourceResponse(
                 "application/json",
                 "UTF-8",
