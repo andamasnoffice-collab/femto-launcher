@@ -18,15 +18,8 @@ class OfflineRadiusTilePlanTest {
             val side = 1 shl zoom
             val x = kotlin.math.floor((110.0 + 180.0) / 360.0 * side).toInt()
             val lat = Math.toRadians(-7.0)
-            val y =
-                kotlin.math.floor(
-                    (
-                        1.0 -
-                            kotlin.math.ln(
-                                kotlin.math.tan(lat) + 1.0 / kotlin.math.cos(lat),
-                            ) / Math.PI
-                    ) / 2.0 * side,
-                ).toInt()
+            val mercator = kotlin.math.ln(kotlin.math.tan(lat) + 1.0 / kotlin.math.cos(lat))
+            val y = kotlin.math.floor((1.0 - mercator / Math.PI) / 2.0 * side).toInt()
             assertTrue(RadiusTile(zoom, x, y) in tiles)
         }
     }
