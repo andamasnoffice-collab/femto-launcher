@@ -19,7 +19,7 @@ internal class ShortbreadMbTilesReader(
 
     /** Zoom limits declared by the MBTiles metadata table, with the Geofabrik Shortbread defaults as fallback. */
     val minZoom: Int = database.metadataZoomOrNull("minzoom")?.coerceIn(0, 22) ?: 0
-    val maxZoom: Int = database.metadataZoomOrNull("maxzoom")?.coerceIn(minZoom, 22) ?: 14
+    val maxZoom: Int = database.metadataZoomOrNull("maxzoom")?.coerceIn(minZoom, 22) ?: maxOf(minZoom, 14)
     private val cache = object : LruCache<String, ByteArray>(cacheBytes) {
         override fun sizeOf(key: String, value: ByteArray): Int = value.size.coerceAtLeast(1)
     }
