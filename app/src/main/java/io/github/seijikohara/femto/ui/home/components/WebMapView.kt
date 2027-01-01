@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.webkit.WebViewAssetLoader
 import io.github.seijikohara.femto.BuildConfig
 import io.github.seijikohara.femto.data.display.MapBackend
+import io.github.seijikohara.femto.data.display.MapColorScheme
 import io.github.seijikohara.femto.data.display.MapStyleSetting
 import io.github.seijikohara.femto.data.map.MapRuntimeSignals
 import io.github.seijikohara.femto.data.map.offline.OfflineMbTilesPathHandler
