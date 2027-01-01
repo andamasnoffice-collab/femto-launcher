@@ -19,6 +19,18 @@ class MapSchemeTest {
     }
 
     @Test
+    fun `versatiles resolves to its hosted light and dark styles with native attribution`() {
+        assertEquals(
+            MapStyleRef.Hosted(VERSATILES_LIGHT_STYLE_URL, custom = true),
+            mapStyleRefFor(MapColorScheme.VERSATILES, isDark = false),
+        )
+        assertEquals(
+            MapStyleRef.Hosted(VERSATILES_DARK_STYLE_URL, custom = true),
+            mapStyleRefFor(MapColorScheme.VERSATILES, isDark = true),
+        )
+    }
+
+    @Test
     fun `accent resolves to the light base in the light context`() {
         val ref = mapStyleRefFor(MapColorScheme.ACCENT, isDark = false)
         assertTrue(ref is MapStyleRef.Accent)
