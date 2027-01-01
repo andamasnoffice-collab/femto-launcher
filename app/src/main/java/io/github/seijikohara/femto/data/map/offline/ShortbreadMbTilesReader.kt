@@ -15,14 +15,11 @@ internal class ShortbreadMbTilesReader(
     file: File,
     cacheBytes: Int = DEFAULT_CACHE_BYTES,
 ) : Closeable {
-    private val database = openValidatedDatabase(file)
+    private val database = openValidatedDatabase(file, cacheBytes)
     private val cache = object : LruCache<String, ByteArray>(cacheBytes) {
         override fun sizeOf(key: String, value: ByteArray): Int = value.size.coerceAtLeast(1)
     }
 
-    init {
-        require(cacheBytes > 0) { "Tile cache size must be positive" }
-    }
 
     /** Returns a converted vector tile, or null when the requested tile is not stored or cannot be decoded. */
     @Synchronized
@@ -61,7 +58,8 @@ internal class ShortbreadMbTilesReader(
     private companion object {
         const val DEFAULT_CACHE_BYTES = 8 * 1024 * 1024
 
-        fun openValidatedDatabase(file: File): SQLiteDatabase {
+        fun openValidatedDatabase(file: File, cacheBytes: Int): SQLiteDatabase {
+            require(cacheBytes > 0) { "Tile cache size must be positive" }
             require(file.isFile) { "MBTiles file does not exist" }
             val database = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
             return try {
