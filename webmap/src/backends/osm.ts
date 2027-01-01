@@ -52,6 +52,9 @@ declare global {
         // the host will push, so a cold start fetches no hosted style it is
         // about to replace.
         initialStyleUrl(): string;
+        // True when the host has a local MBTiles extract for the current GPS fix
+        // and connectivity is unavailable.
+        offlineTilesEnabled(): boolean;
     }
 }
 
@@ -84,7 +87,10 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
     const tileHost = bridge?.tileHost() || UPSTREAM_TILE_HOST;
     const terrainUrl = bridge?.terrainTileJsonUrl() || "";
     const initialStyleUrl = bridge?.initialStyleUrl() || DEFAULT_STYLE_URL;
+    const offlineTilesEnabled = bridge?.offlineTilesEnabled() || false;
+    const offlineTileJsonUrl = "https://appassets.androidplatform.net/offline/tilejson.json";
     if (tileHost !== UPSTREAM_TILE_HOST) log(`tile host: ${tileHost}`);
+    if (offlineTilesEnabled) log("using local MBTiles vector tiles");
 
     // Mutable style state in one const holder (let/var are banned — see the
     // lint block in vite.config.ts and no-let.js). The follow camera's state
@@ -114,10 +120,19 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
             center: [0, 0],
             zoom: 1,
             attributionControl: false,
-            // Every request the upstream origin would receive — tiles, sprites,
-            // glyphs, hosted styles, the bundled styles' sources — goes to the
-            // configured host instead, so a mirror needs no style rewriting.
-            transformRequest: (url) => ({ url: rewriteHost(url, UPSTREAM_TILE_HOST, tileHost) }),
+            // Offline mode replaces the OpenFreeMap vector TileJSON with a local
+            // TileJSON whose tile template is served by Android from MBTiles.
+            // Style, sprite and glyph requests retain their normal handling.
+            transformRequest: (url) => ({
+                url:
+                    offlineTilesEnabled &&
+                    url.startsWith(UPSTREAM_TILE_HOST) &&
+                    !url.includes("/styles/") &&
+                    !url.includes("/fonts/") &&
+                    !url.includes("/sprite")
+                        ? offlineTileJsonUrl
+                        : rewriteHost(url, UPSTREAM_TILE_HOST, tileHost),
+            }),
         });
         // Log the first rendered frame once, then detach: "render" fires on
         // every painted frame, so a persistent listener spews ~60 lines/sec
