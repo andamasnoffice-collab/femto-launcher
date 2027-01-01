@@ -40,6 +40,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.webkit.WebViewAssetLoader
+import io.github.seijikohara.femto.data.map.offline.OfflineMbTilesPathHandler
+import io.github.seijikohara.femto.data.map.offline.OfflineRegionRepository
+import io.github.seijikohara.femto.data.map.offline.ShortbreadMbTilesReader
+import java.io.File
 import io.github.seijikohara.femto.BuildConfig
 import io.github.seijikohara.femto.data.display.MapBackend
 import io.github.seijikohara.femto.data.display.MapStyleSetting
@@ -212,6 +216,31 @@ internal fun WebMapView(
     val tileHosts =
         remember(pageKey.tileHostOverride) { mapTileHosts(pageKey.tileHostOverride, BuildConfig.MAP_TILE_HOST) }
 
+    // Resolve the saved extract that contains the current GPS fix. The repository performs
+    // the disk lookup on IO; File equality keeps the reader stable between fixes in one region.
+    var offlineFile by remember { mutableStateOf<File?>(null) }
+    LaunchedEffect(location.latitude, location.longitude) {
+        offlineFile =
+            runCatching {
+                OfflineRegionRepository.get(context).activeMbTilesFile(location.longitude, location.latitude)
+            }.onFailure { Log.w(TAG, "Could not resolve offline map region", it) }.getOrNull()
+    }
+    val offlineReader =
+        remember(offlineFile, mapConfig.backend) {
+            if (mapConfig.backend == MapBackend.OSM) {
+                offlineFile?.let { file ->
+                    runCatching { ShortbreadMbTilesReader(file) }
+                        .onFailure { Log.w(TAG, "Could not open offline MBTiles file", it) }
+                        .getOrNull()
+                }
+            } else {
+                null
+            }
+        }
+    DisposableEffect(offlineReader) {
+        onDispose { offlineReader?.close() }
+    }
+
     // Renderer-death containment state (see the KDoc): bumping the generation
     // rebuilds the WebView after the renderer process dies; once deaths repeat
     // inside the window the panel gives up and shows a static notice instead of
@@ -269,14 +298,12 @@ internal fun WebMapView(
     // otherwise the page keeps the host it loaded with and the rotation never
     // reaches the next one.
     val tileHostRotation = remember(tileHosts) { mutableIntStateOf(0) }
-    // An offline->online edge asks the reload effect for one reload, which
-    // waits while the launcher is hidden. A drop back offline withdraws it: a
-    // reload then would only fail.
+    // Either connectivity edge reloads the OSM page: online uses the configured
+    // tile host; offline uses the local MBTiles extract when one covers the GPS fix.
     var reconnectPending by remember { mutableStateOf(false) }
     val wasOnline = remember { booleanArrayOf(online) }
     LaunchedEffect(online) {
-        if (online && !wasOnline[0]) reconnectPending = true
-        if (!online) reconnectPending = false
+        if (online != wasOnline[0]) reconnectPending = true
         wasOnline[0] = online
     }
 
@@ -289,7 +316,7 @@ internal fun WebMapView(
     // reload it. The WebView below and pageReady both key on this one value, so
     // every rebuild — a backend switch, a corrected BYO credential, or a
     // renderer-death / connectivity-recovery generation bump — renews both.
-    val pageInstance = Triple(rendererGeneration, reloadGeneration, pageKey)
+    val pageInstance = Pair(Triple(rendererGeneration, reloadGeneration, pageKey), offlineFile?.absolutePath)
     // Keyed on pageInstance like the WebView below so every rebuild resets
     // readiness to false; without that the stale `true` would let an effect fire
     // against a fresh page before its script has registered the bridge.
@@ -372,7 +399,7 @@ internal fun WebMapView(
                 // page a covered reconnect leaves on screen keeps the host it
                 // loaded with, so the rotation stays where that page left it.
                 if (step == LiveReloadStep.Reconnect) {
-                    Log.i(TAG, "LIVE map reload: back online")
+                    Log.i(TAG, "LIVE map reload: connectivity changed")
                     tileHostRotation.intValue = 0
                     reloadGeneration++
                 }
@@ -549,6 +576,7 @@ internal fun WebMapView(
                 WebViewAssetLoader
                     .Builder()
                     .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+                    .addPathHandler("/offline/", OfflineMbTilesPathHandler { offlineReader })
                     .build()
             createLiveMapWebView(
                 context = context,
@@ -587,6 +615,7 @@ internal fun WebMapView(
                     mapConfig = mapConfig,
                     googleDark = googleDark,
                     googleMapsBackend = googleMapsBackend,
+                    offlineTilesEnabled = !online && offlineReader != null,
                     mapPage = mapPage,
                     mainHandler = mainHandler,
                     // Run on the main thread, posted by the bridge. The
