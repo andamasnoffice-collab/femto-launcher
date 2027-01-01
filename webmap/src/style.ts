@@ -115,6 +115,28 @@ export function rewriteHost(url: string, from: string, to: string): string {
     return rest === "" || rest.startsWith("/") || rest.startsWith("?") ? to + rest : url;
 }
 
+/**
+ * Resolve one MapLibre request for online or local MBTiles rendering.
+ * OpenFreeMap style, sprite and glyph resources remain separate from the vector TileJSON.
+ */
+export function resolveMapRequestUrl(
+    url: string,
+    tileHost: string,
+    offlineTilesEnabled: boolean,
+    offlineTileJsonUrl: string,
+): string {
+    if (
+        offlineTilesEnabled &&
+        url.startsWith(UPSTREAM_TILE_HOST) &&
+        !url.includes("/styles/") &&
+        !url.includes("/fonts/") &&
+        !url.includes("/sprite")
+    ) {
+        return offlineTileJsonUrl;
+    }
+    return rewriteHost(url, UPSTREAM_TILE_HOST, tileHost);
+}
+
 const ACCENT_LAND = recolorData.accentLandLayers;
 
 // The lowest the self-marker drops below centre, as a fraction of map height,
