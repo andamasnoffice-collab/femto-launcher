@@ -110,15 +110,14 @@ internal class OfflineRegionFiles(
         recordFiles().mapNotNull { it.storedRecord(SavedRegionRecord.serializer()).recordOrNull() }
 
     /**
-     * The saved MBTiles extract whose outer polygon contains the current position.
-     * Rings are packed longitude/latitude pairs; inner rings are holes.
+     * The saved MBTiles extract whose MultiPolygon contains the current position.
+     * Rings are packed longitude/latitude pairs; even-odd containment handles holes and separate islands.
      */
     fun savedDataFileContaining(longitude: Double, latitude: Double): File? {
         if (!longitude.isFinite() || !latitude.isFinite()) return null
         return savedRegions()
             .asSequence()
-            .filter { record -> record.polygon.firstOrNull()?.let { it.containsPoint(longitude, latitude) } == true }
-            .filterNot { record -> record.polygon.drop(1).any { it.containsPoint(longitude, latitude) } }
+            .filter { record -> record.polygon.count { it.containsPoint(longitude, latitude) } % 2 == 1 }
             .map { dataFile(it.id) }
             .firstOrNull { it.isFile && it.length() > 0L }
     }
