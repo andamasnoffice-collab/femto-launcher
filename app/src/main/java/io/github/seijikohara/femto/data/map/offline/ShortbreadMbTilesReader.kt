@@ -20,7 +20,6 @@ internal class ShortbreadMbTilesReader(
         override fun sizeOf(key: String, value: ByteArray): Int = value.size.coerceAtLeast(1)
     }
 
-
     /** Returns a converted vector tile, or null when the requested tile is not stored or cannot be decoded. */
     @Synchronized
     fun tileOrNull(zoom: Int, x: Int, xyzY: Int): ByteArray? {
