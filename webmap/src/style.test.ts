@@ -23,6 +23,7 @@ import {
     markerPadVertical,
     markerSpot,
     markerXFraction,
+    resolveMapRequestUrl,
     rewriteHost,
     roadClassOrNull,
     STYLE_BUILDING_COLOR_KEY,
@@ -112,6 +113,45 @@ function paintOf(style: StyleSpecification, id: string): Record<string, unknown>
     if (layer === undefined) throw new Error(`the style has no layer ${id}`);
     return layer.paint;
 }
+
+describe("resolveMapRequestUrl", () => {
+    const localTileJson = "https://appassets.androidplatform.net/offline/tilejson.json";
+
+    it("routes the upstream vector TileJSON to the local MBTiles source offline", () => {
+        expect(
+            resolveMapRequestUrl(
+                `${UPSTREAM_TILE_HOST}/planet`,
+                UPSTREAM_TILE_HOST,
+                true,
+                localTileJson,
+            ),
+        ).toBe(localTileJson);
+    });
+
+    it("keeps styles, sprites and glyphs separate from vector tile routing", () => {
+        for (const suffix of ["/styles/positron", "/styles/positron/sprite", "/fonts/Open Sans/0-255.pbf"]) {
+            expect(
+                resolveMapRequestUrl(
+                    `${UPSTREAM_TILE_HOST}${suffix}`,
+                    UPSTREAM_TILE_HOST,
+                    true,
+                    localTileJson,
+                ),
+            ).toBe(`${UPSTREAM_TILE_HOST}${suffix}`);
+        }
+    });
+
+    it("keeps configured online tile-host rewriting when online", () => {
+        expect(
+            resolveMapRequestUrl(
+                `${UPSTREAM_TILE_HOST}/planet`,
+                "https://tiles.example.test",
+                false,
+                localTileJson,
+            ),
+        ).toBe("https://tiles.example.test/planet");
+    });
+});
 
 describe("vectorSourceId", () => {
     it("returns the first vector source id", () => {
