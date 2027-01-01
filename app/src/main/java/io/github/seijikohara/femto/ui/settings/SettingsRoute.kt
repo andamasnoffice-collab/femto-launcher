@@ -33,8 +33,9 @@ internal fun SettingsRoute(
     val context = LocalContext.current
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModelFactory)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // One back closes settings. Left to the sheet, the first back from its expanded rest only lowers it to the
-    // partly expanded one. The price is the preview of the gesture the other sheets give.
+    // One back closes settings. Left to the sheet, the first back from its expanded
+    // rest only lowers it to the partly expanded one. The price is the preview of
+    // the gesture the other sheets give.
     BackHandler(onBack = onBack)
     // The spectrum's Visualizer sits behind the RECORD_AUDIO runtime grant.
     // Prompt when the toggle turns on without it, and persist the setting in
@@ -52,7 +53,9 @@ internal fun SettingsRoute(
         ) { viewModel.onAction(SettingsAction.SetMusicSpectrum(true)) }
     val viewModelAction: (SettingsAction) -> Unit = { action ->
         when {
-            action is SettingsAction.SetMusicSpectrum && action.value && !context.hasRecordAudioPermission() -> {
+            action is SettingsAction.SetMusicSpectrum &&
+                action.value &&
+                !context.hasRecordAudioPermission() -> {
                 recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
 
