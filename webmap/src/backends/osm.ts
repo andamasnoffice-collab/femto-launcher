@@ -160,7 +160,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         liveMap.on("webglcontextrestored", () => log("webglcontextrestored"));
 
         const noTileWatchdog = createNoTileWatchdog({
-            tileHost,
+            tileHost: offlineTilesEnabled ? "https://appassets.androidplatform.net" : tileHost,
             ignoredSourceIds: NON_TILE_HOST_SOURCE_IDS,
             graceMs: LOAD_FATAL_GRACE_MS,
             styleLoaded: styleWatchdog.styleLoaded,
@@ -295,7 +295,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         // transformStyle injects (or omits) the matching layers/sources.
         window.setFeatures = (buildings, terrain, buildingColor) => {
             state.buildings = buildings;
-            state.terrain = terrain;
+            state.terrain = terrain && !offlineTilesEnabled;
             state.buildingColor = buildingColor || "";
             applyStyleWithFade();
         };
