@@ -49,12 +49,6 @@ internal class ShortbreadMbTilesReader(
         if (database.isOpen) database.close()
     }
 
-    private fun hasRequiredTable(): Boolean =
-        database.rawQuery(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tiles'",
-            null,
-        ).use { it.moveToFirst() }
-
     private companion object {
         const val DEFAULT_CACHE_BYTES = 8 * 1024 * 1024
 
