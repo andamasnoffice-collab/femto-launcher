@@ -244,7 +244,9 @@ android {
         }
         create("nightly") {
             dimension = "channel"
-            applicationIdSuffix = ".nightly"
+            // Keep the fork's nightly package separate from the upstream
+            // nightly as well as from this fork's stable package.
+            applicationIdSuffix = ".custom.nightly"
         }
     }
     compileOptions {
