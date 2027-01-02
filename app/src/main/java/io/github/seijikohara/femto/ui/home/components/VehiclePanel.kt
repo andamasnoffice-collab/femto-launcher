@@ -135,9 +135,19 @@ internal fun VehiclePanel(
                     MaintenanceCondition.DUE_SOON -> "Segera servis"
                     MaintenanceCondition.OVERDUE -> "Terlambat"
                 }
-                Text("$label: $state", style = MaterialTheme.typography.bodyMedium)
+                val detail = buildList {
+                    status.remainingKm?.let { add(if (it >= 0L) "sisa %,d km".format(it) else "lewat %,d km".format(-it)) }
+                    status.remainingDays?.let { add(if (it >= 0L) "sisa $it hari" else "lewat ${-it} hari") }
+                }.joinToString(" · ")
+                Text("$label: $state" + if (detail.isNotBlank()) " ($detail)" else "", style = MaterialTheme.typography.bodyMedium)
+                status.lastRecord?.let { last ->
+                    Text("Terakhir: %,d km · " .format(last.odometerKm) + java.text.DateFormat.getDateInstance().format(java.util.Date(last.servicedAtEpochMs)), style = MaterialTheme.typography.bodySmall)
+                }
             }
-            Text("Riwayat koreksi odometer: ${records.odometerCorrections.size} entri", style = MaterialTheme.typography.bodySmall)
+            Text("Riwayat koreksi odometer (${records.odometerCorrections.size})", style = MaterialTheme.typography.labelMedium)
+            records.odometerCorrections.takeLast(3).asReversed().forEach { correction ->
+                Text("%,d km · %s".format(correction.valueKm, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(correction.recordedAtEpochMs))) + correction.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodySmall)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("TPMS", style = MaterialTheme.typography.labelLarge)
                 Button(onClick = { tpmsDemoEnabled = !tpmsDemoEnabled }) {
