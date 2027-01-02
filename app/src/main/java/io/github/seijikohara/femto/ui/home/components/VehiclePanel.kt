@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.seijikohara.femto.data.vehicle.MaintenanceCondition
 import io.github.seijikohara.femto.data.vehicle.MaintenanceItem
+import io.github.seijikohara.femto.data.vehicle.MaintenanceRecord
+import java.util.UUID
 import io.github.seijikohara.femto.data.vehicle.maintenanceStatus
 import io.github.seijikohara.femto.data.vehicle.VehicleRecords
 
@@ -31,12 +32,16 @@ import io.github.seijikohara.femto.data.vehicle.VehicleRecords
 internal fun VehiclePanel(
     records: VehicleRecords,
     onSaveOdometer: (Long, String) -> Unit,
+    onAddMaintenance: (MaintenanceRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var odometerInput by remember(records.currentOdometerKm) {
         mutableStateOf(records.currentOdometerKm?.toString().orEmpty())
     }
     var note by remember { mutableStateOf("") }
+    var serviceOdometer by remember(records.currentOdometerKm) { mutableStateOf(records.currentOdometerKm?.toString().orEmpty()) }
+    var dueOdometer by remember { mutableStateOf("") }
+    var selectedItem by remember { mutableStateOf(MaintenanceItem.PERIODIC_SERVICE) }
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
@@ -69,6 +74,26 @@ internal fun VehiclePanel(
                     Text("Simpan")
                 }
             }
+            Text("Catatan odometer (opsional)", style = MaterialTheme.typography.labelSmall)
+            BasicTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true)
+            Text("Tambah catatan servis", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MaintenanceItem.entries.forEach { item ->
+                    Button(onClick = { selectedItem = item }) {
+                        Text(if (selectedItem == item) "• " + item.name.replace("_", " ") else item.name.replace("_", " "))
+                    }
+                }
+            }
+            BasicTextField(value = serviceOdometer, onValueChange = { serviceOdometer = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (serviceOdometer.isEmpty()) Text("Odometer saat servis (km)") ; inner() })
+            BasicTextField(value = dueOdometer, onValueChange = { dueOdometer = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (dueOdometer.isEmpty()) Text("Odometer jatuh tempo (opsional)") ; inner() })
+            Button(onClick = {
+                val servicedKm = serviceOdometer.toLongOrNull()
+                val dueKm = dueOdometer.toLongOrNull()
+                if (servicedKm != null && (dueKm == null || dueKm >= servicedKm)) {
+                    onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, System.currentTimeMillis(), servicedKm, dueKm, null, note))
+                    dueOdometer = ""
+                }
+            }, enabled = serviceOdometer.isNotBlank()) { Text("Simpan servis") }
             val now = System.currentTimeMillis()
             MaintenanceItem.entries.forEach { item ->
                 val status = maintenanceStatus(item, records.maintenance, records.currentOdometerKm, now)
