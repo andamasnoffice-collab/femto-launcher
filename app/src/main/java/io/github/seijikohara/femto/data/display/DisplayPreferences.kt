@@ -545,6 +545,7 @@ internal class DisplayPreferences(
                 SHOW_CALENDAR_KEY,
                 SHOW_WEATHER_KEY,
                 SHOW_MUSIC_KEY,
+                SHOW_VEHICLE_KEY,
                 CALENDAR_DATE_ONLY_KEY,
                 MUSIC_SPECTRUM_KEY,
                 MUSIC_SHOW_ALBUM_KEY,
