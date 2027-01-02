@@ -284,18 +284,45 @@ internal fun VehiclePanel(
                     }
                     status.remainingDays?.let { add(if (it >= 0L) "sisa $it hari" else "lewat ${-it} hari") }
                 }.joinToString(" · ")
-                Text(
-                    "$label: $state" + if (detail.isNotBlank()) " ($detail)" else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                status.lastRecord?.let { last ->
-                    Text(
-                        "Terakhir: %,d km · ".format(last.odometerKm) +
-                            java.text.DateFormat
-                                .getDateInstance()
-                                .format(java.util.Date(last.servicedAtEpochMs)),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(label, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                state,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = when (status.condition) {
+                                    MaintenanceCondition.OVERDUE -> MaterialTheme.colorScheme.error
+                                    MaintenanceCondition.DUE_SOON -> MaterialTheme.colorScheme.tertiary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        Text(
+                            detail.ifBlank { "Interval / jadwal belum tersedia" },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        status.lastRecord?.let { last ->
+                            Text(
+                                "Servis terakhir: %,d km · ".format(last.odometerKm) +
+                                    java.text.DateFormat
+                                        .getDateInstance()
+                                        .format(java.util.Date(last.servicedAtEpochMs)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
             Text("Riwayat servis (${records.maintenance.size})", style = MaterialTheme.typography.labelMedium)
