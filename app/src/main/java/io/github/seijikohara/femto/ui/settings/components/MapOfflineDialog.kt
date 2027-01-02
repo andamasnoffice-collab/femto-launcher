@@ -111,7 +111,13 @@ internal fun MapOfflineDialog(
                     "Vector map data is available up to zoom 14. A maximum of 5,000 tiles is allowed per download. The device cache can use up to 512 MB.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                )                if (styleUrls.isEmpty()) {
+                    Text(
+                        "The current custom style is not hosted by VersaTiles. Select a built-in VersaTiles theme before downloading a complete offline area.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (running) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(progressLabel, style = MaterialTheme.typography.bodySmall)
@@ -132,7 +138,7 @@ internal fun MapOfflineDialog(
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("Clear cache") }
                 Button(
-                    enabled = !running,
+                    enabled = !running && styleUrls.isNotEmpty(),
                     onClick = {
                         val lat = latitude.toDoubleOrNull()
                         val lon = longitude.toDoubleOrNull()
