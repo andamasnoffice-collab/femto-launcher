@@ -185,6 +185,10 @@ internal fun VehiclePanel(
                     MaintenanceItem.ENGINE_OIL -> "Oli mesin"
                     MaintenanceItem.TRANSMISSION_OIL -> "Oli matic"
                     MaintenanceItem.AIR_CONDITIONING -> "AC"
+                    MaintenanceItem.BRAKE_FLUID -> "Minyak rem"
+                    MaintenanceItem.COOLANT -> "Coolant"
+                    MaintenanceItem.AIR_FILTER -> "Filter udara"
+                    MaintenanceItem.SPARK_PLUGS -> "Busi"
                 }
                 Text(
                     "$itemName · %,d km · ".format(entry.odometerKm) +
