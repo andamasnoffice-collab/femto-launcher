@@ -41,7 +41,7 @@ internal const val DEFAULT_LOCATION_MIN_DISTANCE_M = 0
  * navigation app) is in front. Off by default because it runs continuous GPS and
  * posts an ongoing notification — a deliberate user choice, not a silent default.
  */
-internal const val DEFAULT_BACKGROUND_RANGING_ENABLED = false
+internal const val DEFAULT_BACKGROUND_RANGING_ENABLED = true
 
 /**
  * Track recording is on by default: the history never leaves the device (which
