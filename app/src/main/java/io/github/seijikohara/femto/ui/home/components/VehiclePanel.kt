@@ -50,9 +50,9 @@ internal fun VehiclePanel(
     }
     var note by remember { mutableStateOf("") }
     var serviceOdometer by remember(records.currentOdometerKm) { mutableStateOf(records.currentOdometerKm?.toString().orEmpty()) }
+    var selectedItem by remember { mutableStateOf(MaintenanceItem.PERIODIC_SERVICE) }
     var intervalKm by remember(selectedItem) { mutableStateOf(defaultIntervalKm(selectedItem).toString()) }
     var dueDate by remember { mutableStateOf("") }
-    var selectedItem by remember { mutableStateOf(MaintenanceItem.PERIODIC_SERVICE) }
     var tpmsDemoEnabled by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier,
@@ -138,9 +138,10 @@ internal fun VehiclePanel(
                 val servicedKm = serviceOdometer.toLongOrNull()
                 val interval = intervalKm.toLongOrNull()
                 val dueKm = servicedKm?.let { serviced -> interval?.takeIf { it > 0L }?.let { step -> runCatching { Math.addExact(serviced, step) }.getOrNull() } }
+                val serviceAt = System.currentTimeMillis()
                 val dueAt = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull() }
-                if (servicedKm != null && interval != null && interval > 0L && dueKm != null && (dueDate.isBlank() || dueAt != null)) {
-                    onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, System.currentTimeMillis(), servicedKm, dueKm, dueAt, note))
+                if (servicedKm != null && interval != null && interval > 0L && dueKm != null && (dueDate.isBlank() || (dueAt != null && dueAt >= serviceAt))) {
+                    onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, serviceAt, servicedKm, dueKm, dueAt, note))
                     dueDate = ""
                 }
             }, enabled = serviceOdometer.isNotBlank() && intervalKm.toLongOrNull()?.let { it > 0L } == true) { Text("Simpan servis") }
