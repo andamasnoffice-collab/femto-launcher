@@ -1,6 +1,7 @@
 package io.github.seijikohara.femto.ui.home.components
 
 import android.content.Context
+import android.net.Uri
 import android.webkit.WebResourceResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -9,6 +10,7 @@ import okhttp3.Cache
 import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -97,6 +99,7 @@ internal class MapOfflineCache private constructor(context: Context) {
         radiusKm: Double,
         minZoom: Int,
         maxZoom: Int,
+        styleUrls: List<String> = emptyList(),
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
     ): DownloadResult = withContext(Dispatchers.IO) {
         require(latitude in -85.0..85.0) { "Latitude must be between -85 and 85 degrees." }
@@ -105,6 +108,10 @@ internal class MapOfflineCache private constructor(context: Context) {
         require(minZoom in MIN_DOWNLOAD_ZOOM..MAX_DOWNLOAD_ZOOM) { "Minimum zoom must be between 0 and 14." }
         require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
 
+        styleUrls.filter { it.startsWith("$VERSATILES_ORIGIN/") }.distinct().forEach { styleUrl ->
+            coroutineContext.ensureActive()
+            cacheStyleResources(styleUrl)
+        }
         val tiles = (minZoom..maxZoom).flatMap { zoom -> tilesInCircle(latitude, longitude, radiusKm, zoom) }.distinct()
         require(tiles.size <= MAX_REGION_TILES) {
             "This area needs ${tiles.size} tiles. Reduce the radius or zoom range (limit: $MAX_REGION_TILES tiles)."
@@ -135,6 +142,71 @@ internal class MapOfflineCache private constructor(context: Context) {
             onProgress(completed, tiles.size)
         }
         DownloadResult(total = tiles.size, downloaded = downloaded, failed = failed)
+    }
+
+    private fun cacheStyleResources(styleUrl: String) {
+        val styleText = fetchText(styleUrl) ?: return
+        val style = runCatching { JSONObject(styleText) }.getOrNull() ?: return
+
+        style.optString("sprite").takeIf { it.startsWith("$VERSATILES_ORIGIN/") }?.let { sprite ->
+            listOf(".json", ".png", "@2x.json", "@2x.png").forEach { suffix -> cacheResource(sprite + suffix) }
+        }
+
+        val sources = style.optJSONObject("sources")
+        if (sources != null) {
+            val names = sources.keys()
+            while (names.hasNext()) {
+                val source = sources.optJSONObject(names.next()) ?: continue
+                val sourceUrl = source.optString("url")
+                if (sourceUrl.startsWith("$VERSATILES_ORIGIN/")) fetchText(sourceUrl)
+            }
+        }
+
+        val glyphTemplate = style.optString("glyphs")
+        if (glyphTemplate.startsWith("$VERSATILES_ORIGIN/")) {
+            val fonts = linkedSetOf<String>()
+            val layers = style.optJSONArray("layers")
+            if (layers != null) {
+                for (index in 0 until layers.length()) {
+                    val layout = layers.optJSONObject(index)?.optJSONObject("layout") ?: continue
+                    when (val font = layout.opt("text-font")) {
+                        is String -> fonts += font
+                        is org.json.JSONArray -> {
+                            for (fontIndex in 0 until font.length()) {
+                                font.optString(fontIndex).takeIf { it.isNotBlank() }?.let { fonts += it }
+                            }
+                        }
+                    }
+                }
+            }
+            fonts.forEach { font ->
+                val encodedFont = Uri.encode(font)
+                listOf("0-255", "256-511").forEach { range ->
+                    cacheResource(
+                        glyphTemplate
+                            .replace("{fontstack}", encodedFont)
+                            .replace("{range}", range),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun fetchText(url: String): String? =
+        runCatching {
+            val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) response.body?.string() else null
+            }
+        }.getOrNull()
+
+    private fun cacheResource(url: String) {
+        runCatching {
+            val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) response.body?.bytes()
+            }
+        }
     }
 
     fun cacheSizeBytes(): Long = diskCache.size()
