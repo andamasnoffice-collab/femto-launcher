@@ -182,7 +182,7 @@ internal fun MapOfflineDialog(
                                         cacheSizeBytes = cache.cacheSizeBytes()
                                         status =
                                             "Downloaded ${result.downloaded} of ${result.total} tiles; " +
-                                                "${result.failed} failed."
+                                            "${result.failed} failed."
                                     } catch (error: IllegalArgumentException) {
                                         status = error.message ?: "Invalid download area."
                                     } catch (error: CancellationException) {
