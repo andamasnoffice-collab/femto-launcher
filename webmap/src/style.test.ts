@@ -167,8 +167,8 @@ describe("injectFeatures: 3D buildings", () => {
             layer && "source-layer" in layer ? layer["source-layer"] : undefined,
         ).toBe("buildings");
         const paint = paintOf(out, "femto-3d-buildings");
-        expect(paint?.["fill-extrusion-height"]).toContainEqual(["get", "height"]);
-        expect(paint?.["fill-extrusion-base"]).toContainEqual(["get", "min_height"]);
+        expect(paint?.["fill-extrusion-height"]).toContainEqual(["coalesce", ["get", "height"], 0]);
+        expect(paint?.["fill-extrusion-base"]).toContainEqual(["coalesce", ["get", "min_height"], 0]);
     });
 
     it("does not inject without a vector source", () => {
