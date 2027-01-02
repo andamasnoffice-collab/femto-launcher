@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -153,6 +155,10 @@ internal fun WebMapView(
     val context = LocalContext.current
     val onlineState = rememberUpdatedState(online)
     val offlineMapCache = remember(context) { MapOfflineCache.get(context) }
+    val offlineMisses by offlineMapCache.offlineMisses.collectAsState()
+    LaunchedEffect(online) {
+        if (online) offlineMapCache.resetOfflineMisses()
+    }
     // The bridge object below is registered once per WebView instance and would
     // otherwise capture the first composition's lambdas forever.
     val currentOnFollowChange by rememberUpdatedState(onFollowChange)
@@ -943,6 +949,24 @@ internal fun WebMapView(
                 showTerrainCredit = mapConfig.terrain,
                 onClick = onOpenLicenses,
             )
+        }        if (!online) {
+            Surface(
+                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(
+                    text =
+                        if (offlineMisses > 0) {
+                            "OFFLINE · some map tiles are not saved"
+                        } else {
+                            "OFFLINE · showing saved map tiles"
+                        },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
     }
 }
