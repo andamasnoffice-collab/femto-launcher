@@ -21,7 +21,7 @@
     <string name="map_custom_style_failed_hint">Check the Style URL under Settings → Appearance → Map color, or clear it to return to the Accent scheme.</string>
     <string name="calendar_query_failed">Calendar couldn\'t be read</string>
     <string name="font_download_failed">Download failed — tap to retry</string>
-    <string name="map_attribution">© OpenStreetMap · OpenMapTiles · OpenFreeMap</string>
+    <string name="map_attribution">© OpenStreetMap contributors · VersaTiles</string>
     <string name="map_attribution_terrain">Terrain © Mapterhorn</string>
     <!-- Accessibility label of the map and weather credits' tap target. -->
     <string name="attribution_open_licenses">Open licenses and credits</string>
@@ -400,7 +400,7 @@
     <string name="settings_map_terrain_desc">3D elevation relief (Mapterhorn). Adds tile downloads; heavier on low-end GPUs.</string>
     <string name="settings_map_tile_host">Tile host (advanced)</string>
     <string name="settings_map_tile_host_unset">Default (%1$s) — tap to use your own server</string>
-    <string name="settings_map_tile_host_hint">Optional. The origin that serves the map\'s tiles, styles, sprites and glyphs in the OpenFreeMap layout, for example https://tiles.example.org — the https:// scheme is required. Every request the default host would receive goes to this one instead; if it cannot be reached, the map returns to the default host on its next retry.</string>
+    <string name="settings_map_tile_host_hint">Optional. The origin that serves the map\'s tiles, styles, sprites and glyphs in the VersaTiles layout, for example https://tiles.example.org — the https:// scheme is required. Every request the default host would receive goes to this one instead; if it cannot be reached, the map returns to the default host on its next retry.</string>
     <string name="settings_map_tile_host_save">Save</string>
     <string name="settings_map_tile_host_clear">Use default</string>
     <string name="settings_map_backend">Map provider</string>
@@ -620,7 +620,7 @@
     <string name="licenses_section_libraries">Libraries</string>
     <string name="licenses_section_map_data">Map &amp; data</string>
     <string name="licenses_section_fonts">Fonts</string>
-    <string name="licenses_map_data_note">Map data © OpenStreetMap contributors (ODbL 1.0); tiles served by OpenFreeMap; the bundled map styles derive from the OpenMapTiles Positron and Dark Matter designs (BSD-3-Clause code, CC BY 4.0 design), recoloured by the app; terrain © Mapterhorn. Each source is listed above with its license text and links.</string>
+    <string name="licenses_map_data_note">Map data © OpenStreetMap contributors (ODbL 1.0); VersaTiles Shortbread schema (CC0); map tiles and styles served by VersaTiles; terrain © Mapterhorn when enabled. Each source is listed above with its license text and links.</string>
     <string name="licenses_webmap_notices">Web map bundle — third-party notices</string>
     <string name="licenses_fonts_note">Typography is provided on demand by Google Fonts, each family under its own SIL Open Font License (OFL) or Apache License 2.0. Fonts are downloaded and cached on the device; none are bundled in the app.</string>
 
