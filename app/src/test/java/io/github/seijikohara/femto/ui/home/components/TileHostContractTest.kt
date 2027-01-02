@@ -16,20 +16,11 @@ import java.io.File
  * only place that failure becomes visible.
  */
 class TileHostContractTest {
-    @Test fun `the bundled styles and the hosted style base sit under the page's upstream origin`() {
+    @Test fun `the VersaTiles style base sits under the page's upstream origin`() {
         val upstream = upstreamTileHost()
-        val styleUrls =
-            listOf(LIGHT_STYLE_ASSET, DARK_STYLE_ASSET)
-                .map { asset -> repoFile("app/src/main/assets/$asset").readText() }
-                .flatMap { style -> REQUEST_URL.findAll(style).map { it.groupValues[1] } }
-                .distinct()
-        assertTrue("the bundled styles request no absolute URL", styleUrls.isNotEmpty())
-        styleUrls.forEach { url ->
-            assertTrue("$url is not under $upstream", url.startsWith("$upstream/"))
-        }
         assertTrue(
-            "$OFM_STYLE_BASE is not under $upstream",
-            OFM_STYLE_BASE.startsWith("$upstream/"),
+            "$VERSATILES_STYLE_BASE is not under $upstream",
+            VERSATILES_STYLE_BASE.startsWith("$upstream/"),
         )
     }
 
