@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,7 +45,7 @@ internal fun MapOfflineDialog(
     var radius by remember { mutableStateOf("5") }
     var minZoom by remember { mutableStateOf("10") }
     var maxZoom by remember { mutableStateOf("14") }
-    var progress by remember { mutableStateOf(0f) }
+    var progress by remember { mutableFloatStateOf(0f) }
     var progressLabel by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var cacheSizeBytes by remember { mutableStateOf(cache.cacheSizeBytes()) }
