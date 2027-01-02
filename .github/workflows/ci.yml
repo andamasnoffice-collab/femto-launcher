@@ -15,6 +15,8 @@ jobs:
   checks:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       # Run the check groups as parallel jobs so wall-clock is the slowest group
       # (assemble), not their sum. The Gradle build cache (org.gradle.caching) lets
@@ -71,6 +73,21 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
 
+
+      # Apply the repository's own Spotless formatter on the isolated vehicle
+      # feature branch, then commit only formatter output. GITHUB_TOKEN pushes do
+      # not recursively trigger another workflow run.
+      - name: Apply official Kotlin formatter
+        if: matrix.name == 'static-checks' && github.ref == 'refs/heads/feature/odometer-maintenance-tpms'
+        run: |
+          ./gradlew spotlessApply --stacktrace
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/src
+            git commit -m "Apply official Spotless Kotlin formatting"
+            git push origin HEAD
+          fi
 
       # The three groups together mirror the local verify-android-build skill
       # (spotlessCheck + test + lint + assembleStableDebug); change both together.
