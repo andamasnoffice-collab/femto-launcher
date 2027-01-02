@@ -9,16 +9,10 @@ import io.github.seijikohara.femto.data.display.MapColorScheme
 // "#rrggbb" for a map style / CSS, dropping the alpha (style colours are opaque).
 internal fun Color.toCssHex(): String = "#%06X".format(0xFFFFFF and toArgb())
 
-// Hosted OpenFreeMap style base URL and the two bundled base styles. The bundled
-// styles are the accent base (recoloured) and DARK_MATTER; everything else is a
-// hosted OpenFreeMap style.
-//
-// The origin here must stay the one the page rewrites from
-// (`UPSTREAM_TILE_HOST` in webmap/src/style.ts) and the one the bundled
-// map/*.json assets use, or a configured tile host is silently ignored — a
-// compatibility contract, guarded by TileHostContractTest.
-internal const val OFM_STYLE_BASE = "https://tiles.openfreemap.org/styles/"
-internal const val POSITRON_STYLE_URL = OFM_STYLE_BASE + "positron"
+// VersaTiles prebuilt MapLibre styles. The style documents point to the
+// matching VersaTiles vector tiles, glyphs and sprites on the same host.
+internal const val VERSATILES_STYLE_BASE = "https://tiles.versatiles.org/assets/styles/"
+internal const val POSITRON_STYLE_URL = VERSATILES_STYLE_BASE + "muted/style.json"
 internal const val LIGHT_STYLE_ASSET = "map/light.json"
 internal const val DARK_STYLE_ASSET = "map/dark.json"
 
@@ -53,48 +47,23 @@ internal fun mapStyleRefFor(
     scheme: MapColorScheme,
     isDark: Boolean,
     customStyleUrl: String = "",
-): MapStyleRef =
-    when (scheme) {
-        MapColorScheme.ACCENT -> {
-            MapStyleRef.Accent(if (isDark) DARK_STYLE_ASSET else LIGHT_STYLE_ASSET)
-        }
-
-        MapColorScheme.POSITRON -> {
-            MapStyleRef.Hosted(POSITRON_STYLE_URL)
-        }
-
-        MapColorScheme.BRIGHT -> {
-            MapStyleRef.Hosted(OFM_STYLE_BASE + "bright")
-        }
-
-        MapColorScheme.LIBERTY -> {
-            MapStyleRef.Hosted(OFM_STYLE_BASE + "liberty")
-        }
-
-        MapColorScheme.DARK -> {
-            MapStyleRef.Hosted(OFM_STYLE_BASE + "dark")
-        }
-
-        MapColorScheme.FIORD -> {
-            MapStyleRef.Hosted(OFM_STYLE_BASE + "fiord")
-        }
-
-        MapColorScheme.DARK_MATTER -> {
-            MapStyleRef.Bundled(DARK_STYLE_ASSET)
-        }
-
-        // The user's own hosted style, loaded as published — its document names
-        // its tile, sprite and glyph hosts, so nothing is rewritten. Until a URL
-        // is entered the scheme renders as ACCENT rather than as a blank map.
-        MapColorScheme.CUSTOM -> {
-            customStyleUrl
-                .trim()
+): MapStyleRef {
+    val suffix = if (isDark) "-dark" else ""
+    val styleId =
+        when (scheme) {
+            MapColorScheme.ACCENT, MapColorScheme.BRIGHT -> "colorful"
+            MapColorScheme.POSITRON -> "muted"
+            MapColorScheme.LIBERTY -> "natural"
+            MapColorScheme.DARK -> "colorful"
+            MapColorScheme.FIORD -> "gray"
+            MapColorScheme.DARK_MATTER -> "toner"
+            MapColorScheme.CUSTOM -> return customStyleUrl.trim()
                 .takeIf { it.isNotBlank() }
                 ?.let { MapStyleRef.Hosted(it, custom = true) }
-                ?: mapStyleRefFor(MapColorScheme.ACCENT, isDark)
+                ?: MapStyleRef.Hosted(VERSATILES_STYLE_BASE + "colorful" + suffix + "/style.json")
         }
-    }
-
+    return MapStyleRef.Hosted(VERSATILES_STYLE_BASE + styleId + suffix + "/style.json")
+}
 /**
  * The Material colours the ACCENT scheme paints onto the map, as "#rrggbb" hex.
  * [background] tints the map background, [water] the water bodies, [land] the
