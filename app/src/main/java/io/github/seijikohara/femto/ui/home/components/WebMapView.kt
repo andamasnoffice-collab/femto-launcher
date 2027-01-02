@@ -151,6 +151,11 @@ internal fun WebMapView(
     attributionBottomInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
+    val onlineState = rememberUpdatedState(online)
+    val offlineMapCache = remember(context) { MapOfflineCache(context) }
+    DisposableEffect(offlineMapCache) {
+        onDispose { offlineMapCache.close() }
+    }
     // The bridge object below is registered once per WebView instance and would
     // otherwise capture the first composition's lambdas forever.
     val currentOnFollowChange by rememberUpdatedState(onFollowChange)
@@ -585,6 +590,8 @@ internal fun WebMapView(
                     LiveMapWebViewClient(
                         context = context,
                         assetLoader = assetLoader,
+                        offlineCache = offlineMapCache,
+                        isOnline = { onlineState.value },
                         onPageLoaded = { pageReady.value = true },
                         onRendererDeath = { view, crashed ->
                             val description = if (crashed) "renderer crashed" else "renderer killed by the system"
@@ -949,6 +956,8 @@ internal fun WebMapView(
 internal class LiveMapWebViewClient(
     private val context: Context,
     private val assetLoader: WebViewAssetLoader,
+    private val offlineCache: MapOfflineCache? = null,
+    private val isOnline: () -> Boolean = { true },
     private val onPageLoaded: () -> Unit,
     private val onRendererDeath: (view: WebView, crashed: Boolean) -> Unit,
 ) : WebViewClientCompat() {
@@ -976,7 +985,9 @@ internal class LiveMapWebViewClient(
     override fun shouldInterceptRequest(
         view: WebView,
         request: WebResourceRequest,
-    ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+    ): WebResourceResponse? =
+        assetLoader.shouldInterceptRequest(request.url)
+            ?: offlineCache?.intercept(request.url.toString(), offlineOnly = !isOnline())
 
     override fun onPageFinished(
         view: WebView,
