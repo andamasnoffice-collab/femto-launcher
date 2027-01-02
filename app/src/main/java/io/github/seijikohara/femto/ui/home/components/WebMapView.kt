@@ -1110,7 +1110,7 @@ private fun styleUrl(styleRef: MapStyleRef): String =
     when (styleRef) {
         is MapStyleRef.Hosted -> styleRef.url
         is MapStyleRef.Bundled -> appAssetsUrl(styleRef.asset)
-        is MapStyleRef.Accent -> appAssetsUrl(styleRef.baseAsset)
+        is MapStyleRef.Accent -> styleRef.styleUrl
     }
 
 // The tile hosts the OSM page may load from, in preference order: the user's
