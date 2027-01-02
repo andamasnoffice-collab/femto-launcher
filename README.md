@@ -6,7 +6,7 @@
 
 **A glanceable Android home launcher for in-car displays.**
 
-[![CI](https://github.com/seijikohara/femto-car-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/seijikohara/femto-car-launcher/actions/workflows/ci.yml) [![Download stable APK](https://img.shields.io/badge/download-stable_APK-3B82F6?logo=android&logoColor=white)](https://github.com/seijikohara/femto-car-launcher/releases/latest) [![Download nightly APK](https://img.shields.io/badge/download-nightly_APK-3BE0AE?logo=android&logoColor=white)](https://github.com/seijikohara/femto-car-launcher/releases/tag/nightly) [![Android 13+](https://img.shields.io/badge/Android-13%2B_(API_33)-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/13)
+[![CI](https://github.com/andamasnoffice-collab/femto-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/andamasnoffice-collab/femto-launcher/actions/workflows/ci.yml) [![Download stable APK](https://img.shields.io/badge/download-stable_APK-3B82F6?logo=android&logoColor=white)](https://github.com/andamasnoffice-collab/femto-launcher/releases/latest) [![Download nightly APK](https://img.shields.io/badge/download-nightly_APK-3BE0AE?logo=android&logoColor=white)](https://github.com/andamasnoffice-collab/femto-launcher/releases/tag/nightly) [![Android 13+](https://img.shields.io/badge/Android-13%2B_(API_33)-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/13)
 
 </div>
 
@@ -87,8 +87,8 @@ The dashboard layout does not change with vehicle motion, and the launcher has n
 
 Femto Car Launcher publishes two channels as release-signed APKs, both built from this repository by continuous integration:
 
-- **Stable**: a dated release that changes only when the maintainer promotes a build, published as a [GitHub release](https://github.com/seijikohara/femto-car-launcher/releases/latest). Download `femto-car-launcher-v<version>.apk` from the latest release.
-- **Nightly**: a nightly build that changes often and may break, published as a rolling [`nightly`](https://github.com/seijikohara/femto-car-launcher/releases/tag/nightly) prerelease that replaces itself on every push that changes the APK. Download `femto-car-launcher-nightly.apk`. Its launcher icon carries an "N" badge and its app name reads "Femto Nightly", so the two channels are distinguishable on the device.
+- **Stable**: a dated release that changes only when the maintainer promotes a build, published as a [GitHub release](https://github.com/andamasnoffice-collab/femto-launcher/releases/latest). Download `femto-car-launcher-v<version>.apk` from the latest release.
+- **Nightly**: a nightly build that changes often and may break, published as a rolling [`nightly`](https://github.com/andamasnoffice-collab/femto-launcher/releases/tag/nightly) prerelease that replaces itself on every push that changes the APK. Download `femto-car-launcher-nightly.apk`. Its launcher icon carries an "N" badge and its app name reads "Femto Nightly", so the two channels are distinguishable on the device.
 
 The two channels use different application IDs and install side by side, so a nightly build installs without removing the stable build. Install either APK by sideloading on the device, or from a computer with Android Debug Bridge: `adb install -r <file>.apk`. Play Store publication is not planned at present; sideloading is the supported installation path. Android 13 or later is required.
 
