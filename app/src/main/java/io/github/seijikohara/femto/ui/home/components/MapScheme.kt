@@ -37,9 +37,9 @@ internal sealed interface MapStyleRef {
         val asset: String,
     ) : MapStyleRef
 
-    // The bundled [baseAsset] recoloured with the Material accent (the ACCENT scheme).
+    // The hosted VersaTiles style recoloured with the Material accent palette.
     data class Accent(
-        val baseAsset: String,
+        val styleUrl: String,
     ) : MapStyleRef
 }
 
@@ -51,7 +51,8 @@ internal fun mapStyleRefFor(
     val suffix = if (isDark) "-dark" else ""
     val styleId =
         when (scheme) {
-            MapColorScheme.ACCENT, MapColorScheme.BRIGHT -> "colorful"
+            MapColorScheme.ACCENT -> return MapStyleRef.Accent(VERSATILES_STYLE_BASE + "colorful" + suffix + "/style.json")
+            MapColorScheme.BRIGHT -> "colorful"
             MapColorScheme.POSITRON -> "muted"
             MapColorScheme.LIBERTY -> "natural"
             MapColorScheme.DARK -> "colorful"
@@ -60,7 +61,7 @@ internal fun mapStyleRefFor(
             MapColorScheme.CUSTOM -> return customStyleUrl.trim()
                 .takeIf { it.isNotBlank() }
                 ?.let { MapStyleRef.Hosted(it, custom = true) }
-                ?: MapStyleRef.Hosted(VERSATILES_STYLE_BASE + "colorful" + suffix + "/style.json")
+                ?: MapStyleRef.Accent(VERSATILES_STYLE_BASE + "colorful" + suffix + "/style.json")
         }
     return MapStyleRef.Hosted(VERSATILES_STYLE_BASE + styleId + suffix + "/style.json")
 }
