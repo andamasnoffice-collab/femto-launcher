@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +22,6 @@ import io.github.seijikohara.femto.data.vehicle.MaintenanceCondition
 import io.github.seijikohara.femto.data.vehicle.MaintenanceItem
 import io.github.seijikohara.femto.data.vehicle.maintenanceStatus
 import io.github.seijikohara.femto.data.vehicle.VehicleRecords
-import java.time.Instant
 
 /**
  * Compact vehicle records panel. Values shown here are sourced only from the
@@ -86,6 +86,7 @@ internal fun VehiclePanel(
                 }
                 Text("$label: $state", style = MaterialTheme.typography.bodyMedium)
             }
+            Text("Riwayat koreksi odometer: ${records.odometerCorrections.size} entri", style = MaterialTheme.typography.bodySmall)
             Text("TPMS: sensor belum terhubung", style = MaterialTheme.typography.bodySmall)
         }
     }
