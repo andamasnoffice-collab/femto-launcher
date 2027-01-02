@@ -589,6 +589,7 @@ internal fun WebMapView(
                         assetLoader = assetLoader,
                         offlineCache = offlineMapCache,
                         isOnline = { onlineState.value },
+                        tileHost = { tileHostAt(tileHosts, tileHostRotation.intValue) },
                         onPageLoaded = { pageReady.value = true },
                         onRendererDeath = { view, crashed ->
                             val description = if (crashed) "renderer crashed" else "renderer killed by the system"
@@ -955,6 +956,7 @@ internal class LiveMapWebViewClient(
     private val assetLoader: WebViewAssetLoader,
     private val offlineCache: MapOfflineCache? = null,
     private val isOnline: () -> Boolean = { true },
+    private val tileHost: () -> String = { MapOfflineCache.VERSATILES_ORIGIN },
     private val onPageLoaded: () -> Unit,
     private val onRendererDeath: (view: WebView, crashed: Boolean) -> Unit,
 ) : WebViewClientCompat() {
@@ -984,7 +986,7 @@ internal class LiveMapWebViewClient(
         request: WebResourceRequest,
     ): WebResourceResponse? =
         assetLoader.shouldInterceptRequest(request.url)
-            ?: offlineCache?.intercept(request.url.toString(), offlineOnly = !isOnline())
+            ?: offlineCache?.intercept(request.url.toString(), offlineOnly = !isOnline(), tileHost = tileHost())
 
     override fun onPageFinished(
         view: WebView,
