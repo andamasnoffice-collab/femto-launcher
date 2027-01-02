@@ -42,4 +42,30 @@ class MapOfflineCacheTest {
     fun `tile host is the official VersaTiles origin`() {
         assertEquals("https://tiles.versatiles.org", MapOfflineCache.VERSATILES_ORIGIN)
     }
+    @Test
+    fun `tile urls are rewritten to the configured mirror origin`() {
+        assertEquals(
+            "https://maps.example.test/tiles/osm-vector/12/3/4",
+            MapOfflineCache.rewriteOrigin(
+                "https://tiles.versatiles.org/tiles/osm-vector/12/3/4",
+                "https://maps.example.test",
+            ),
+        )
+    }
+
+    @Test
+    fun `offline interception accepts only the configured host`() {
+        assertTrue(
+            MapOfflineCache.isTileHostUrl(
+                "https://maps.example.test/tiles/osm-vector/12/3/4",
+                "https://maps.example.test",
+            ),
+        )
+        assertFalse(
+            MapOfflineCache.isTileHostUrl(
+                "https://maps.example.test.evil/tiles/osm-vector/12/3/4",
+                "https://maps.example.test",
+            ),
+        )
+    }
 }
