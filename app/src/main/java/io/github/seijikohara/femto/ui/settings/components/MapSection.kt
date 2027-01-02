@@ -55,6 +55,7 @@ internal fun MapSection(
     var showGoogleKeyDialog by remember { mutableStateOf(false) }
     var showGoogleMapIdDialog by remember { mutableStateOf(false) }
     var showTileHostDialog by remember { mutableStateOf(false) }
+    var showOfflineMapDialog by remember { mutableStateOf(false) }
     Column(modifier = modifier) {
         // Selecting Google Maps persists the backend switch immediately (sticky
         // selection; a missing key does not revert to OSM). When the key is still
@@ -166,6 +167,13 @@ internal fun MapSection(
                     title = stringResource(R.string.settings_map_tile_host),
                     summary = mapTileHostSummary(uiState.mapTileHost),
                     modifier = Modifier.clickable { showTileHostDialog = true },
+                ) {
+                    TrailingIcon(Lucide.ChevronRight)
+                }
+                SettingRow(
+                    title = "Offline map areas",
+                    summary = "Download and manage map data stored on this device.",
+                    modifier = Modifier.clickable { showOfflineMapDialog = true },
                 ) {
                     TrailingIcon(Lucide.ChevronRight)
                 }
@@ -287,6 +295,9 @@ internal fun MapSection(
                 ) { Text(stringResource(R.string.settings_google_maps_map_id_clear)) }
             },
         )
+    }
+    if (showOfflineMapDialog) {
+        MapOfflineDialog(onDismiss = { showOfflineMapDialog = false })
     }
     if (showTileHostDialog) {
         HttpsUrlDialog(
