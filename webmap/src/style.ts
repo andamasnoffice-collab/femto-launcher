@@ -59,7 +59,7 @@ export const UPSTREAM_TILE_HOST = "https://tiles.versatiles.org";
 // rewritten to [to]; anything else passes through. Identity when the two hosts
 // agree, so the default configuration adds no work per request. The match stops
 // at an origin boundary — a bare prefix test would also rewrite a lookalike
-// origin (tiles.openfreemap.org.example.test), and once a user mirror serves its
+// origin (tiles.versatiles.org.example.test), and once a user mirror serves its
 // own style JSON the request URLs are no longer ones we authored.
 export function rewriteHost(url: string, from: string, to: string): string {
     if (from === to || !url.startsWith(from)) return url;
@@ -159,8 +159,8 @@ export function markerSpot(layout: MarkerLayout): MarkerSpot {
     };
 }
 
-// The first vector source id in a style (the OpenMapTiles source), so 3D
-// buildings work across positron / the bundled dark.json without hard-coding.
+// The first vector source id in a style, so 3D buildings work across the
+// hosted VersaTiles themes and any supported custom vector style.
 export function vectorSourceId(style: StyleSpecification): string | undefined {
     const sources = style.sources ?? {};
     return Object.keys(sources).find((id) => sources[id].type === "vector");
