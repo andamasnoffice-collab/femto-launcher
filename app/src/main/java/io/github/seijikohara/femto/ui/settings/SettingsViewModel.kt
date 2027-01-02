@@ -180,6 +180,7 @@ internal class SettingsViewModel(
                 showCalendar = display.showCalendar,
                 showWeather = display.showWeather,
                 showMusic = display.showMusic,
+                showVehicle = display.showVehicle,
                 calendarDateOnly = display.calendarDateOnly,
                 musicSpectrum = display.musicSpectrum,
                 musicShowAlbum = display.musicShowAlbum,
@@ -450,6 +451,10 @@ internal class SettingsViewModel(
 
                 is SettingsAction.SetShowMusic -> {
                     displayPreferences.setShowMusic(action.value)
+                }
+
+                is SettingsAction.SetShowVehicle -> {
+                    displayPreferences.setShowVehicle(action.value)
                 }
 
                 is SettingsAction.SetCalendarDateOnly -> {
