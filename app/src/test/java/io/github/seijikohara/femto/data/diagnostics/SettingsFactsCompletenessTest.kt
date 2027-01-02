@@ -93,7 +93,7 @@ class SettingsFactsCompletenessTest {
             "fontBaseSizeSp" to "Font size / weight / spacing",
             "fontWeightStep" to "Font size / weight / spacing",
             "fontLetterSpacingCentiEm" to "Font size / weight / spacing",
-            "showCalendar" to "Panels (calendar / weather / music)",
+            "showCalendar" to "Panels (calendar / weather / music / vehicle)",
             "showWeather" to "Panels (calendar / weather / music)",
             "showMusic" to "Panels (calendar / weather / music)",
             "calendarDateOnly" to "Calendar date only",
