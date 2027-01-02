@@ -362,6 +362,7 @@ class DisplayPreferencesTest {
         setShowCalendar(false)
         setShowWeather(false)
         setShowMusic(false)
+        setShowVehicle(true)
         setCalendarDateOnly(true)
         setMusicSpectrum(true)
         setMusicShowAlbum(false)
