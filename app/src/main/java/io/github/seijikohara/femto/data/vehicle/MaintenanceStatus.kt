@@ -22,7 +22,8 @@ internal fun maintenanceStatus(
     require(dueSoonKm >= 0L)
     require(dueSoonDays >= 0L)
     val latest =
-        records.asSequence()
+        records
+            .asSequence()
             .filter { it.item == item }
             .maxByOrNull { it.servicedAtEpochMs }
             ?: return MaintenanceStatus(item, MaintenanceCondition.UNKNOWN, null, null, null)

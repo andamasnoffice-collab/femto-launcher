@@ -7,8 +7,8 @@ import io.github.seijikohara.femto.data.geocoding.ShortAddress
 import io.github.seijikohara.femto.data.location.TripState
 import io.github.seijikohara.femto.data.music.MusicCardState
 import io.github.seijikohara.femto.data.system.SystemStatus
-import io.github.seijikohara.femto.data.weather.WeatherSnapshot
 import io.github.seijikohara.femto.data.vehicle.VehicleRecords
+import io.github.seijikohara.femto.data.weather.WeatherSnapshot
 
 // @Immutable despite android.location.Location being a mutable Java type:
 // LocationRepository emits each Location instance once and never mutates it

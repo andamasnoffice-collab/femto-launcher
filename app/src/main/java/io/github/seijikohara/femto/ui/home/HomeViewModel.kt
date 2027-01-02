@@ -46,12 +46,12 @@ import io.github.seijikohara.femto.data.update.UpdateState
 import io.github.seijikohara.femto.data.update.offersUpdate
 import io.github.seijikohara.femto.data.update.promptedFor
 import io.github.seijikohara.femto.data.update.skipped
+import io.github.seijikohara.femto.data.vehicle.DataStoreVehicleRecordsStore
+import io.github.seijikohara.femto.data.vehicle.VehicleRecords
+import io.github.seijikohara.femto.data.vehicle.VehicleRecordsStore
 import io.github.seijikohara.femto.data.weather.MetNorwayApi
 import io.github.seijikohara.femto.data.weather.WeatherRepository
 import io.github.seijikohara.femto.data.weather.WeatherSnapshot
-import io.github.seijikohara.femto.data.vehicle.VehicleRecords
-import io.github.seijikohara.femto.data.vehicle.VehicleRecordsStore
-import io.github.seijikohara.femto.data.vehicle.DataStoreVehicleRecordsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

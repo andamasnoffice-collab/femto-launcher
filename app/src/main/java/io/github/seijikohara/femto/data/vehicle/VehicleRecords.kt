@@ -64,8 +64,14 @@ internal data class VehicleRecords(
 
 internal interface VehicleRecordsStore {
     val records: Flow<VehicleRecords>
-    suspend fun setOdometer(valueKm: Long, note: String = "")
+
+    suspend fun setOdometer(
+        valueKm: Long,
+        note: String = "",
+    )
+
     suspend fun addMaintenance(record: MaintenanceRecord)
+
     suspend fun clear()
 }
 
@@ -75,7 +81,10 @@ private val Context.vehicleRecordsDataStore: DataStore<Preferences> by
 internal class DataStoreVehicleRecordsStore(
     private val context: Context,
     private val now: () -> Long = System::currentTimeMillis,
-    private val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true },
+    private val json: Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    },
 ) : VehicleRecordsStore {
     private val mutex = Mutex()
     private val key = stringPreferencesKey("records_v1")
@@ -85,10 +94,12 @@ internal class DataStoreVehicleRecordsStore(
             .map { prefs ->
                 prefs[key]?.let { runCatching { json.decodeFromString<VehicleRecords>(it) }.getOrNull() }
                     ?: VehicleRecords.Empty
-            }
-            .catch { emit(VehicleRecords.Empty) }
+            }.catch { emit(VehicleRecords.Empty) }
 
-    override suspend fun setOdometer(valueKm: Long, note: String) {
+    override suspend fun setOdometer(
+        valueKm: Long,
+        note: String,
+    ) {
         require(valueKm >= 0L) { "Odometer must not be negative" }
         mutex.withLock {
             context.vehicleRecordsDataStore.edit { prefs ->
@@ -96,7 +107,8 @@ internal class DataStoreVehicleRecordsStore(
                     ?: VehicleRecords.Empty
                 val history = current.odometerCorrections +
                     OdometerCorrection(valueKm, now(), note.trim())
-                prefs[key] = json.encodeToString(current.copy(currentOdometerKm = valueKm, odometerCorrections = history))
+                prefs[key] =
+                    json.encodeToString(current.copy(currentOdometerKm = valueKm, odometerCorrections = history))
             }
         }
     }
