@@ -60,7 +60,8 @@ internal fun MapOfflineDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Enter the centre of the area. The download is stored on this device and remains available after restarting the launcher.",
+                    "Enter the centre of the area. The download is stored on this device " +
+                        "and remains available after restarting the launcher.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -109,13 +110,15 @@ internal fun MapOfflineDialog(
                     )
                 }
                 Text(
-                    "Vector map data is available up to zoom 14. A maximum of 5,000 tiles is allowed per download. The device cache can use up to 512 MB.",
+                    "Vector map data is available up to zoom 14. A maximum of 5,000 tiles " +
+                        "is allowed per download. The device cache can use up to 512 MB.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (styleUrls.isEmpty()) {
                     Text(
-                        "The current custom style is not hosted by VersaTiles. Select a built-in VersaTiles theme before downloading a complete offline area.",
+                        "The current custom style is not hosted by VersaTiles. Select a " +
+                            "built-in VersaTiles theme before downloading a complete offline area.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -163,12 +166,22 @@ internal fun MapOfflineDialog(
                                 scope.launch {
                                     try {
                                         val result =
-                                            cache.downloadRegion(lat, lon, distance, low, high, styleUrls = styleUrls, tileHost = tileHost) { done, total ->
+                                            cache.downloadRegion(
+                                                lat,
+                                                lon,
+                                                distance,
+                                                low,
+                                                high,
+                                                styleUrls = styleUrls,
+                                                tileHost = tileHost,
+                                            ) { done, total ->
                                                 progress = if (total == 0) 1f else done.toFloat() / total
                                                 progressLabel = "$done / $total tiles"
                                             }
                                         cacheSizeBytes = cache.cacheSizeBytes()
-                                        status = "Downloaded ${result.downloaded} of ${result.total} tiles; ${result.failed} failed."
+                                        status =
+                                            "Downloaded ${result.downloaded} of ${result.total} tiles; " +
+                                                "${result.failed} failed."
                                     } catch (error: IllegalArgumentException) {
                                         status = error.message ?: "Invalid download area."
                                     } catch (error: CancellationException) {
