@@ -23,9 +23,9 @@ internal fun maintenanceStatus(
     require(dueSoonDays >= 0L)
     val latest =
         records.asSequence()
-        .filter { it.item == item }
-        .maxByOrNull { it.servicedAtEpochMs }
-        ?: return MaintenanceStatus(item, MaintenanceCondition.UNKNOWN, null, null, null)
+            .filter { it.item == item }
+            .maxByOrNull { it.servicedAtEpochMs }
+            ?: return MaintenanceStatus(item, MaintenanceCondition.UNKNOWN, null, null, null)
 
     val kmLeft = latest.nextDueOdometerKm?.let { due -> currentOdometerKm?.let { due - it } }
     val daysLeft = latest.nextDueAtEpochMs?.let { due -> (due - nowEpochMs) / MILLIS_PER_DAY }
