@@ -20,6 +20,8 @@ internal data class OfflineRegionsUiState(
     val limit: OfflineStorageLimit = OfflineStorageLimit.NONE,
     val picker: RegionPickerUiState? = null,
     val dialog: OfflineRegionsDialog? = null,
+    val importing: Boolean = false,
+    val importMessage: String? = null,
 )
 
 internal sealed interface RegionPickerUiState {
