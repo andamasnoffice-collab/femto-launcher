@@ -29,7 +29,7 @@ import kotlin.math.sinh
  * Online requests are revalidated with the server. Offline requests are cache-only
  * and return 504 on a miss, allowing MapLibre to draw neighbouring cached tiles.
  */
-internal class MapOfflineCache(context: Context) {
+internal class MapOfflineCache private constructor(context: Context) {
     private val diskCache =
         Cache(
             directory = File(context.filesDir, CACHE_DIRECTORY),
@@ -157,6 +157,13 @@ internal class MapOfflineCache(context: Context) {
     internal data class TileCoordinate(val z: Int, val x: Int, val y: Int)
 
     companion object {
+        @Volatile private var sharedInstance: MapOfflineCache? = null
+
+        fun get(context: Context): MapOfflineCache =
+            sharedInstance ?: synchronized(this) {
+                sharedInstance ?: MapOfflineCache(context.applicationContext).also { sharedInstance = it }
+            }
+
         const val VERSATILES_ORIGIN = "https://tiles.versatiles.org"
         const val MIN_DOWNLOAD_ZOOM = 0
         const val MAX_DOWNLOAD_ZOOM = 14
