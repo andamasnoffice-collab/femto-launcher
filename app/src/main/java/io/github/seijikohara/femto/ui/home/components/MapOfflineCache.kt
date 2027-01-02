@@ -55,7 +55,7 @@ internal class MapOfflineCache private constructor(context: Context) {
             }
             .build()
 
-    /** Intercept only the official VersaTiles origin; custom style URLs stay untouched. */
+    /** Intercept only the active VersaTiles host; unrelated custom style URLs stay untouched. */
     fun intercept(
         url: String,
         offlineOnly: Boolean,
@@ -94,7 +94,7 @@ internal class MapOfflineCache private constructor(context: Context) {
             }
         } catch (_: IOException) {
             if (!offlineOnly) {
-                intercept(url, offlineOnly = true)
+                intercept(url, offlineOnly = true, tileHost = tileHost)
             } else {
                 WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", emptyMap(), null)
             }
@@ -167,7 +167,7 @@ internal class MapOfflineCache private constructor(context: Context) {
             completed++
             withContext(Dispatchers.Main.immediate) { onProgress(completed, tileUrls.size) }
         }
-        DownloadResult(total = tiles.size, downloaded = downloaded, failed = failed)
+        DownloadResult(total = tileUrls.size, downloaded = downloaded, failed = failed)
     }
 
     private fun cacheStyleResources(styleUrl: String, tileHost: String): List<TileSource> {
