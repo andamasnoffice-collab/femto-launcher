@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MapOfflineDialog(
     styleUrls: List<String>,
+    tileHost: String,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -162,7 +163,7 @@ internal fun MapOfflineDialog(
                                 scope.launch {
                                     try {
                                         val result =
-                                            cache.downloadRegion(lat, lon, distance, low, high, styleUrls = styleUrls) { done, total ->
+                                            cache.downloadRegion(lat, lon, distance, low, high, styleUrls = styleUrls, tileHost = tileHost) { done, total ->
                                                 progress = if (total == 0) 1f else done.toFloat() / total
                                                 progressLabel = "$done / $total tiles"
                                             }
