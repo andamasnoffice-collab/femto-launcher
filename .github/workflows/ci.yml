@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, develop]
+    branches: [main, develop, develop-from-stable]
   workflow_dispatch:
 
 # Cancel superseded PR runs; never cancel an in-flight main/develop publish.
