@@ -91,6 +91,7 @@ internal fun mapStyleRefFor(
         }
     return MapStyleRef.Hosted(VERSATILES_STYLE_BASE + styleId + suffix + "/style.json")
 }
+
 /**
  * The Material colours the ACCENT scheme paints onto the map, as "#rrggbb" hex.
  * [background] tints the map background, [water] the water bodies, [land] the
