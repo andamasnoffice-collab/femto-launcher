@@ -53,7 +53,7 @@ export const TERRAIN_SOURCE_ID = "terrainSource";
 // The launcher may serve the same layout from another host (a self-hosted
 // mirror, or the fallback rotation after a failed load); rewriteHost re-points
 // every request under this origin at the configured one.
-export const UPSTREAM_TILE_HOST = "https://tiles.openfreemap.org";
+export const UPSTREAM_TILE_HOST = "https://tiles.versatiles.org";
 
 // Re-point a request URL at the configured tile host: a URL under [from] is
 // rewritten to [to]; anything else passes through. Identity when the two hosts
@@ -247,37 +247,33 @@ export function injectFeatures(
         }
     }
     const src = vectorSourceId(nextStyle);
-    // An empty colour would fail MapLibre's style validation, so buildings wait
-    // for the first features push (which always carries the theme colour).
-    if (features.buildings && features.buildingColor && src) {
-        // Insert beneath the first label (symbol) layer so labels stay on top.
+    // VersaTiles Shortbread uses `buildings` with `height` / `min_height`;
+    // legacy OpenMapTiles uses `building` with render_height properties.
+    const buildingLayer = nextStyle.layers.find(
+        (layer) => layer.type === "fill" &&
+            (sourceLayerOf(layer) === "buildings" || sourceLayerOf(layer) === "building"),
+    );
+    const buildingSourceLayer = buildingLayer ? sourceLayerOf(buildingLayer) : undefined;
+    const shortbread = buildingSourceLayer === "buildings";
+    // Wait for the theme colour and a known building schema before injection.
+    if (features.buildings && features.buildingColor && src && buildingSourceLayer) {
         const firstSymbol = nextStyle.layers.find((l) => l.type === "symbol");
         const buildings = {
             id: "femto-3d-buildings",
             source: src,
-            "source-layer": "building",
+            "source-layer": buildingSourceLayer,
             type: "fill-extrusion",
             minzoom: 14,
             filter: ["!=", ["get", "hide_3d"], true],
             paint: {
                 "fill-extrusion-color": features.buildingColor,
                 "fill-extrusion-height": [
-                    "interpolate",
-                    ["linear"],
-                    ["zoom"],
-                    14,
-                    0,
-                    16,
-                    ["get", "render_height"],
+                    "interpolate", ["linear"], ["zoom"], 14, 0, 16,
+                    ["coalesce", ["get", shortbread ? "height" : "render_height"], 0],
                 ],
                 "fill-extrusion-base": [
-                    "interpolate",
-                    ["linear"],
-                    ["zoom"],
-                    14,
-                    0,
-                    16,
-                    ["get", "render_min_height"],
+                    "interpolate", ["linear"], ["zoom"], 14, 0, 16,
+                    ["coalesce", ["get", shortbread ? "min_height" : "render_min_height"], 0],
                 ],
                 "fill-extrusion-opacity": BUILDING_EXTRUSION_OPACITY,
             },
