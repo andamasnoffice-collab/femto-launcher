@@ -55,6 +55,7 @@ import io.github.seijikohara.femto.ui.destination.DestinationPanelHost
 import io.github.seijikohara.femto.ui.drawer.AppDrawerPanelHost
 import io.github.seijikohara.femto.ui.home.HomeAction
 import io.github.seijikohara.femto.ui.home.HomeUiState
+import io.github.seijikohara.femto.ui.home.components.VehiclePanel
 import io.github.seijikohara.femto.ui.locale.SpeedUnit
 import io.github.seijikohara.femto.ui.locale.TemperatureUnit
 import io.github.seijikohara.femto.ui.theme.FemtoDimens
@@ -73,10 +74,11 @@ internal data class PanelVisibility(
     val calendar: Boolean = true,
     val weather: Boolean = true,
     val music: Boolean = true,
+    val vehicle: Boolean = false,
 ) {
     // True while at least one info card is shown. When false the floating card
     // overlay is dropped entirely so the map shows uncovered.
-    val anyInfoPanel: Boolean get() = calendar || weather || music
+    val anyInfoPanel: Boolean get() = calendar || weather || music || vehicle
 }
 
 // The width a horizontal bar lays out in on a [viewportWidth] dashboard: the
@@ -1326,6 +1328,13 @@ private fun FloatingCardColumn(
         // takes all the remaining column height, so no space is left as an empty band
         // and the card never stretches past its content on a tall display.
         if (panels.music) music(Modifier.fillMaxWidth())
+        if (panels.vehicle) {
+            VehiclePanel(
+                records = uiState.vehicleRecords,
+                onSaveOdometer = { value, note -> onAction(HomeAction.SetOdometer(value, note)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
