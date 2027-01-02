@@ -50,7 +50,7 @@ declare global {
     }
 }
 
-const DEFAULT_STYLE_URL = `${UPSTREAM_TILE_HOST}/styles/positron`;
+const DEFAULT_STYLE_URL = `${UPSTREAM_TILE_HOST}/assets/styles/muted/style.json`;
 
 // Cross-fade timing for a style swap — see applyStyleWithFade.
 const STYLE_FADE_MS = 500;
