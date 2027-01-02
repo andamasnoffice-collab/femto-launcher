@@ -289,7 +289,7 @@ internal class MapOfflineCache private constructor(context: Context) {
         const val MAX_DOWNLOAD_ZOOM = 14
         const val MAX_REGION_TILES = 5000
 
-        private fun isTileHostUrl(url: String, tileHost: String): Boolean =
+        internal fun isTileHostUrl(url: String, tileHost: String): Boolean =
             runCatching {
                 val requested = Uri.parse(url)
                 val configured = Uri.parse(tileHost)
@@ -298,7 +298,7 @@ internal class MapOfflineCache private constructor(context: Context) {
                     requested.port == configured.port
             }.getOrDefault(false)
 
-        private fun rewriteOrigin(url: String, tileHost: String): String =
+        internal fun rewriteOrigin(url: String, tileHost: String): String =
             if (url.startsWith("$VERSATILES_ORIGIN/")) {
                 tileHost.trimEnd('/') + url.removePrefix(VERSATILES_ORIGIN)
             } else {
