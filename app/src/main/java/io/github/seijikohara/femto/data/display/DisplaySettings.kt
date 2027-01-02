@@ -116,11 +116,11 @@ internal enum class OrientationSetting { AUTO, LANDSCAPE, PORTRAIT }
 internal enum class MapStyleSetting { AUTO, LIGHT, DARK }
 
 /**
- * A map colour scheme. [ACCENT] is the adaptive default: the base style for the
- * active light/dark context (bundled positron / dark-matter) recoloured with the
- * app's Material accent. The rest are fixed OpenFreeMap styles — [POSITRON],
- * [BRIGHT], [LIBERTY] read as light; [DARK_MATTER] (bundled), [DARK], [FIORD] read
- * as dark — except [CUSTOM], which loads whatever hosted style
+ * A map colour scheme. [ACCENT] is the adaptive default: the active
+ * VersaTiles colorful light/dark style recoloured with the app's Material palette.
+ * The other built-in choices select VersaTiles themes — [POSITRON], [BRIGHT] and
+ * [LIBERTY] are light-oriented; [DARK_MATTER], [DARK] and [FIORD] are dark-oriented.
+ * [CUSTOM] loads whatever hosted style
  * [DisplaySettings.mapCustomStyleUrl] names and renders as [ACCENT] while that is
  * blank. The light and dark schemes are chosen independently (see
  * [DisplaySettings.mapSchemeLight] / [DisplaySettings.mapSchemeDark]).
