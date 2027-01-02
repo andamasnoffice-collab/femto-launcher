@@ -182,6 +182,9 @@ internal fun VehiclePanel(
                         entry.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                entry.nextDueOdometerKm?.let { due ->
+                    Text("Interval: %,d km · Berikutnya %,d km".format(due - entry.odometerKm, due), style = MaterialTheme.typography.bodySmall)
+                }
             }
             Text("Riwayat koreksi odometer (${records.odometerCorrections.size})", style = MaterialTheme.typography.labelMedium)
             records.odometerCorrections.takeLast(3).asReversed().forEach { correction ->
