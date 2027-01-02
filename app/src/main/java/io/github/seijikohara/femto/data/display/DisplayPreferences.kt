@@ -205,7 +205,7 @@ internal class DisplayPreferences(
                     showCalendar = prefs[SHOW_CALENDAR_KEY] ?: true,
                     showWeather = prefs[SHOW_WEATHER_KEY] ?: true,
                     showMusic = prefs[SHOW_MUSIC_KEY] ?: true,
-                    showVehicle = prefs[SHOW_VEHICLE_KEY] ?: true,
+                    showVehicle = prefs[SHOW_VEHICLE_KEY] ?: false,
                     calendarDateOnly = prefs[CALENDAR_DATE_ONLY_KEY] ?: false,
                     musicSpectrum = prefs[MUSIC_SPECTRUM_KEY] ?: false,
                     musicShowAlbum = prefs[MUSIC_SHOW_ALBUM_KEY] ?: true,
