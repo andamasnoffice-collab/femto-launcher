@@ -285,6 +285,7 @@ class MainActivity : ComponentActivity() {
                             calendar = settings.showCalendar,
                             weather = settings.showWeather,
                             music = settings.showMusic,
+                            vehicle = settings.showVehicle,
                         ),
                     calendarDateOnly = settings.calendarDateOnly,
                     musicShowAlbum = settings.musicShowAlbum,
