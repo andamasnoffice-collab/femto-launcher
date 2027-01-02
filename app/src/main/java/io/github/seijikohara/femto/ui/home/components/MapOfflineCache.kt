@@ -91,7 +91,7 @@ internal class MapOfflineCache private constructor(
                     intercept(url, offlineOnly = true, tileHost = tileHost)
                 } else {
                     mutableOfflineMisses.value += 1
-                    WebResourceResponse("text/plain", "UTF-8", 504, "Offline cache miss", emptyMap(), null)
+                    WebResourceResponse("text/plain", "UTF-8", 504, "Offline cache miss", corsHeaders("text/plain"), null)
                 }
             } else if (!response.isSuccessful || body == null) {
                 val code = response.code
@@ -100,18 +100,18 @@ internal class MapOfflineCache private constructor(
                 if (!offlineOnly && code >= 500) {
                     intercept(url, offlineOnly = true, tileHost = tileHost)
                 } else {
-                    WebResourceResponse("text/plain", "UTF-8", code, reason, emptyMap(), null)
+                    WebResourceResponse("text/plain", "UTF-8", code, reason, corsHeaders("text/plain"), null)
                 }
             } else {
                 val mime = body.contentType()?.let { "${it.type}/${it.subtype}" } ?: "application/octet-stream"
-                WebResourceResponse(mime, body.contentType()?.charset()?.name() ?: "UTF-8", body.byteStream())
+                WebResourceResponse(mime, body.contentType()?.charset()?.name() ?: "UTF-8", 200, "OK", corsHeaders(mime), body.byteStream())
             }
         } catch (_: IOException) {
             if (!offlineOnly) {
                 intercept(url, offlineOnly = true, tileHost = tileHost)
             } else {
                 mutableOfflineMisses.value += 1
-                WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", emptyMap(), null)
+                WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", corsHeaders("text/plain"), null)
             }
         }
     }
@@ -196,6 +196,14 @@ internal class MapOfflineCache private constructor(
             DownloadResult(total = tileUrls.size, downloaded = downloaded, failed = failed)
         }
 
+    private fun corsHeaders(contentType: String): Map<String, String> =
+        mapOf(
+            "Access-Control-Allow-Origin" to "*",
+            "Access-Control-Allow-Methods" to "GET, HEAD, OPTIONS",
+            "Access-Control-Allow-Headers" to "*",
+            "Access-Control-Expose-Headers" to "Content-Length, Content-Type, Cache-Control, ETag",
+            "Content-Type" to contentType,
+        )
     private fun cacheStyleResources(
         styleUrl: String,
         tileHost: String,
