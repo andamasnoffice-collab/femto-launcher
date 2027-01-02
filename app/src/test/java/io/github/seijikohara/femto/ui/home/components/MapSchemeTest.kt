@@ -7,42 +7,39 @@ import kotlin.test.assertTrue
 
 class MapSchemeTest {
     @Test
-    fun `accent resolves to the light base in the light context`() {
-        val ref = mapStyleRefFor(MapColorScheme.ACCENT, isDark = false)
-        assertTrue(ref is MapStyleRef.Accent)
-        assertEquals(LIGHT_STYLE_ASSET, ref.baseAsset)
+    fun `adaptive schemes resolve to VersaTiles light and dark style documents`() {
+        assertEquals(
+            MapStyleRef.Hosted(VERSATILES_STYLE_BASE + "colorful/style.json"),
+            mapStyleRefFor(MapColorScheme.ACCENT, isDark = false),
+        )
+        assertEquals(
+            MapStyleRef.Hosted(VERSATILES_STYLE_BASE + "colorful-dark/style.json"),
+            mapStyleRefFor(MapColorScheme.ACCENT, isDark = true),
+        )
     }
 
     @Test
-    fun `accent resolves to the dark base in the dark context`() {
-        val ref = mapStyleRefFor(MapColorScheme.ACCENT, isDark = true)
-        assertTrue(ref is MapStyleRef.Accent)
-        assertEquals(DARK_STYLE_ASSET, ref.baseAsset)
-    }
-
-    @Test
-    fun `dark matter resolves to the bundled dark asset`() {
-        val ref = mapStyleRefFor(MapColorScheme.DARK_MATTER, isDark = true)
-        assertEquals(MapStyleRef.Bundled(DARK_STYLE_ASSET), ref)
-    }
-
-    @Test
-    fun `fixed schemes resolve to their hosted OpenFreeMap urls`() {
+    fun `fixed schemes resolve to VersaTiles theme URLs`() {
         val expected =
             mapOf(
-                MapColorScheme.POSITRON to POSITRON_STYLE_URL,
-                MapColorScheme.BRIGHT to OFM_STYLE_BASE + "bright",
-                MapColorScheme.LIBERTY to OFM_STYLE_BASE + "liberty",
-                MapColorScheme.DARK to OFM_STYLE_BASE + "dark",
-                MapColorScheme.FIORD to OFM_STYLE_BASE + "fiord",
+                MapColorScheme.POSITRON to "muted",
+                MapColorScheme.BRIGHT to "colorful",
+                MapColorScheme.LIBERTY to "natural",
+                MapColorScheme.DARK to "colorful",
+                MapColorScheme.FIORD to "gray",
+                MapColorScheme.DARK_MATTER to "toner",
             )
-        expected.forEach { (scheme, url) ->
-            assertEquals(MapStyleRef.Hosted(url), mapStyleRefFor(scheme, isDark = false))
+        expected.forEach { (scheme, theme) ->
+            val suffix = if (scheme == MapColorScheme.DARK || scheme == MapColorScheme.DARK_MATTER) "-dark" else ""
+            assertEquals(
+                MapStyleRef.Hosted(VERSATILES_STYLE_BASE + theme + suffix + "/style.json"),
+                mapStyleRefFor(scheme, isDark = scheme == MapColorScheme.DARK || scheme == MapColorScheme.DARK_MATTER),
+            )
         }
     }
 
     @Test
-    fun `custom resolves to the user's url, marked custom, with surrounding whitespace dropped`() {
+    fun `custom resolves to the user's url marked custom`() {
         val ref =
             mapStyleRefFor(
                 MapColorScheme.CUSTOM,
@@ -53,12 +50,15 @@ class MapSchemeTest {
     }
 
     @Test
-    fun `custom with no url renders as accent for the active context`() {
-        // Never a blank map: until a URL is entered the choice falls back to the
-        // adaptive default, matching what the Style URL row's summary promises.
+    fun `custom with no url falls back to VersaTiles colorful style`() {
         assertEquals(
             mapStyleRefFor(MapColorScheme.ACCENT, isDark = true),
             mapStyleRefFor(MapColorScheme.CUSTOM, isDark = true, customStyleUrl = "  "),
         )
+    }
+
+    @Test
+    fun `style host is VersaTiles`() {
+        assertTrue(POSITRON_STYLE_URL.startsWith("https://tiles.versatiles.org/"))
     }
 }
