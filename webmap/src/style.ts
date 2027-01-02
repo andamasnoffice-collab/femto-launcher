@@ -34,9 +34,13 @@ export interface MapFeatures {
     terrainUrl?: string;
 }
 
+// Buildings without height metadata still need visible 3D volume. Use an
+// 8-metre minimum; buildings with a larger mapped height keep that real height.
+export const DEFAULT_BUILDING_HEIGHT_METERS = 8;
+
 // Subdued, see-through buildings: the extrusion must never outshout the roads
 // (the car-nav priority), so it renders semi-transparent in its theme colour.
-export const BUILDING_EXTRUSION_OPACITY = 0.5;
+export const BUILDING_EXTRUSION_OPACITY = 0.62;
 
 // DEM = Mapterhorn (free, no key); the provider's required credit is shown by
 // the host's Compose attribution overlay when terrain is active. The host's
@@ -271,23 +275,26 @@ export function injectFeatures(
             filter: ["!=", ["get", "hide_3d"], true],
             paint: {
                 "fill-extrusion-color": features.buildingColor,
+                // A missing / zero height used to resolve to 0, leaving the
+                // building flat. Keep every building at least the default
+                // height, while preserving any larger height from VersaTiles.
                 "fill-extrusion-height": [
-                    "interpolate",
-                    ["linear"],
-                    ["zoom"],
-                    14,
-                    0,
-                    16,
-                    ["coalesce", ["get", shortbread ? "height" : "render_height"], 0],
+                    "max",
+                    DEFAULT_BUILDING_HEIGHT_METERS,
+                    [
+                        "to-number",
+                        ["get", shortbread ? "height" : "render_height"],
+                        DEFAULT_BUILDING_HEIGHT_METERS,
+                    ],
                 ],
                 "fill-extrusion-base": [
-                    "interpolate",
-                    ["linear"],
-                    ["zoom"],
-                    14,
+                    "max",
                     0,
-                    16,
-                    ["coalesce", ["get", shortbread ? "min_height" : "render_min_height"], 0],
+                    [
+                        "to-number",
+                        ["get", shortbread ? "min_height" : "render_min_height"],
+                        0,
+                    ],
                 ],
                 "fill-extrusion-opacity": BUILDING_EXTRUSION_OPACITY,
             },
