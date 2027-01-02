@@ -116,7 +116,7 @@ internal interface DisplaySettingsStore {
 
     suspend fun setShowMusic(value: Boolean)
 
-    suspend fun setShowVehicle(value: Boolean)
+    suspend fun setShowVehicle(value: Boolean) = Unit
 
     suspend fun setCalendarDateOnly(value: Boolean)
 
