@@ -1332,6 +1332,7 @@ private fun FloatingCardColumn(
             VehiclePanel(
                 records = uiState.vehicleRecords,
                 onSaveOdometer = { value, note -> onAction(HomeAction.SetOdometer(value, note)) },
+                onAddMaintenance = { record -> onAction(HomeAction.AddMaintenance(record)) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
