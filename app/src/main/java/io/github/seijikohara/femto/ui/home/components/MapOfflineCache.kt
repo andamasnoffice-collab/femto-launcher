@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.WebResourceResponse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
@@ -38,6 +40,9 @@ internal class MapOfflineCache private constructor(context: Context) {
             directory = File(context.filesDir, CACHE_DIRECTORY),
             maxSize = MAX_CACHE_BYTES,
         )
+
+    private val mutableOfflineMisses = MutableStateFlow(0)
+    val offlineMisses: StateFlow<Int> = mutableOfflineMisses
 
     private val client =
         OkHttpClient.Builder()
@@ -79,7 +84,12 @@ internal class MapOfflineCache private constructor(context: Context) {
             val body = response.body
             if (response.code == 504 && response.cacheResponse == null) {
                 response.close()
-                WebResourceResponse("text/plain", "UTF-8", 504, "Offline cache miss", emptyMap(), null)
+                if (!offlineOnly) {
+                    intercept(url, offlineOnly = true, tileHost = tileHost)
+                } else {
+                    mutableOfflineMisses.value += 1
+                    WebResourceResponse("text/plain", "UTF-8", 504, "Offline cache miss", emptyMap(), null)
+                }
             } else if (!response.isSuccessful || body == null) {
                 val code = response.code
                 val reason = response.message.ifBlank { "Map resource unavailable" }
@@ -97,6 +107,7 @@ internal class MapOfflineCache private constructor(context: Context) {
             if (!offlineOnly) {
                 intercept(url, offlineOnly = true, tileHost = tileHost)
             } else {
+                mutableOfflineMisses.value += 1
                 WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", emptyMap(), null)
             }
         }
@@ -259,6 +270,10 @@ internal class MapOfflineCache private constructor(context: Context) {
     }
 
     fun cacheSizeBytes(): Long = diskCache.size()
+
+    fun resetOfflineMisses() {
+        mutableOfflineMisses.value = 0
+    }
 
     fun clear() {
         diskCache.evictAll()
