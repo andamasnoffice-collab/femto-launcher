@@ -30,6 +30,9 @@ import io.github.seijikohara.femto.data.display.GoogleMapsRendering
 import io.github.seijikohara.femto.data.display.MAX_MAP_ZOOM
 import io.github.seijikohara.femto.data.display.MIN_MAP_ZOOM
 import io.github.seijikohara.femto.data.display.MapBackend
+import io.github.seijikohara.femto.ui.home.components.MapOfflineCache
+import io.github.seijikohara.femto.ui.home.components.MapStyleRef
+import io.github.seijikohara.femto.ui.home.components.mapStyleRefFor
 import io.github.seijikohara.femto.ui.settings.SettingsAction
 import io.github.seijikohara.femto.ui.settings.SettingsDocument
 import io.github.seijikohara.femto.ui.settings.SettingsUiState
@@ -56,6 +59,19 @@ internal fun MapSection(
     var showGoogleMapIdDialog by remember { mutableStateOf(false) }
     var showTileHostDialog by remember { mutableStateOf(false) }
     var showOfflineMapDialog by remember { mutableStateOf(false) }
+    val offlineStyleUrls =
+        remember(uiState.mapSchemeLight, uiState.mapSchemeDark, uiState.mapCustomStyleUrl) {
+            listOf(
+                mapStyleRefFor(uiState.mapSchemeLight, isDark = false, customStyleUrl = uiState.mapCustomStyleUrl),
+                mapStyleRefFor(uiState.mapSchemeDark, isDark = true, customStyleUrl = uiState.mapCustomStyleUrl),
+            ).mapNotNull { ref ->
+                when (ref) {
+                    is MapStyleRef.Hosted -> ref.url
+                    is MapStyleRef.Accent -> ref.styleUrl
+                    is MapStyleRef.Bundled -> null
+                }
+            }.filter { it.startsWith("${MapOfflineCache.VERSATILES_ORIGIN}/") }.distinct()
+        }
     Column(modifier = modifier) {
         // Selecting Google Maps persists the backend switch immediately (sticky
         // selection; a missing key does not revert to OSM). When the key is still
@@ -297,7 +313,7 @@ internal fun MapSection(
         )
     }
     if (showOfflineMapDialog) {
-        MapOfflineDialog(onDismiss = { showOfflineMapDialog = false })
+        MapOfflineDialog(styleUrls = offlineStyleUrls, onDismiss = { showOfflineMapDialog = false })
     }
     if (showTileHostDialog) {
         HttpsUrlDialog(
