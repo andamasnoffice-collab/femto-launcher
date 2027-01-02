@@ -263,7 +263,7 @@ internal class MapOfflineCache private constructor(context: Context) {
             template.startsWith("https://") -> template
             template.startsWith("/") -> tileHost.trimEnd('/') + template
             sourceUrl.isNotBlank() -> sourceUrl.substringBeforeLast("/") + "/" + template
-            else -> template,
+            else -> template
         }
 
     private data class TileSource(val template: String, val maxZoom: Int)
