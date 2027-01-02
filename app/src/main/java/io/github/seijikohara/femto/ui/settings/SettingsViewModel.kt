@@ -695,6 +695,7 @@ internal class SettingsViewModel(
                         SettingsSectionId.SCREEN,
                         SettingsSectionId.UNITS,
                         SettingsSectionId.MAP,
+                        SettingsSectionId.MUSIC,
                         -> {
                             // No store beyond DisplayPreferences.
                         }
