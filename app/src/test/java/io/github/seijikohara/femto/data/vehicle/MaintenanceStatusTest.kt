@@ -25,6 +25,17 @@ class MaintenanceStatusTest {
     }
 
     @Test
+    fun missingCurrentOdometerDoesNotReportKmOnlyMaintenanceAsNormal() {
+        val status = maintenanceStatus(
+            MaintenanceItem.ENGINE_OIL,
+            listOf(record(dueKm = 55_000L)),
+            null,
+            now,
+        )
+        assertEquals(MaintenanceCondition.UNKNOWN, status.condition)
+    }
+
+    @Test
     fun distanceInsideThresholdIsDueSoon() {
         val status = maintenanceStatus(
             MaintenanceItem.ENGINE_OIL,
