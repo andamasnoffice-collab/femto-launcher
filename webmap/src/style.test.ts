@@ -139,16 +139,33 @@ describe("injectFeatures: 3D buildings", () => {
     it("uses VersaTiles Shortbread buildings and height properties", () => {
         const style: StyleSpecification = {
             version: 8,
-            sources: { versatiles: { type: "vector", url: "https://tiles.versatiles.org/tiles/osm-vector/tiles.json" } },
+            sources: {
+                versatiles: {
+                    type: "vector",
+                    url: "https://tiles.versatiles.org/tiles/osm-vector/tiles.json",
+                },
+            },
             layers: [
-                { id: "buildings-fill", type: "fill", source: "versatiles", "source-layer": "buildings" },
-                { id: "labels", type: "symbol", source: "versatiles", "source-layer": "places" },
+                {
+                    id: "buildings-fill",
+                    type: "fill",
+                    source: "versatiles",
+                    "source-layer": "buildings",
+                },
+                {
+                    id: "labels",
+                    type: "symbol",
+                    source: "versatiles",
+                    "source-layer": "places",
+                },
             ],
         };
         const out = injectFeatures(style, BUILDINGS);
         const layer = out.layers.find((item) => item.id === "femto-3d-buildings");
         expect(layer).toBeDefined();
-        expect(layer && "source-layer" in layer ? layer["source-layer"] : undefined).toBe("buildings");
+        expect(
+            layer && "source-layer" in layer ? layer["source-layer"] : undefined,
+        ).toBe("buildings");
         const paint = paintOf(out, "femto-3d-buildings");
         expect(paint?.["fill-extrusion-height"]).toContainEqual(["get", "height"]);
         expect(paint?.["fill-extrusion-base"]).toContainEqual(["get", "min_height"]);
