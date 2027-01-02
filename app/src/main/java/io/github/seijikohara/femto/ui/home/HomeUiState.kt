@@ -8,6 +8,7 @@ import io.github.seijikohara.femto.data.location.TripState
 import io.github.seijikohara.femto.data.music.MusicCardState
 import io.github.seijikohara.femto.data.system.SystemStatus
 import io.github.seijikohara.femto.data.weather.WeatherSnapshot
+import io.github.seijikohara.femto.data.vehicle.VehicleRecords
 
 // @Immutable despite android.location.Location being a mutable Java type:
 // LocationRepository emits each Location instance once and never mutates it
@@ -22,6 +23,7 @@ internal data class HomeUiState(
     val calendar: CalendarSnapshot?,
     val systemStatus: SystemStatus,
     val tripState: TripState,
+    val vehicleRecords: VehicleRecords = VehicleRecords.Empty,
     // Whether the dock's Settings button carries the update dot: an update is on
     // offer and a live GPS fix shows the vehicle parked (VehicleMotion.PARKED).
     // Fail-closed: no fix, a cached fix and a network fix never count as parked,
@@ -38,6 +40,7 @@ internal data class HomeUiState(
                 calendar = null,
                 systemStatus = SystemStatus.Initial,
                 tripState = TripState.Initial,
+                vehicleRecords = VehicleRecords.Empty,
                 updateBadge = false,
             )
     }
