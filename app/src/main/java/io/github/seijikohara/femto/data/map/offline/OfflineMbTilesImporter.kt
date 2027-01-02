@@ -25,7 +25,7 @@ internal class OfflineMbTilesImporter(
         val temporary = File.createTempFile("mbtiles-import-", ".part", regionsDirectory)
         try {
             val input = resolver.openInputStream(uri) ?: throw IOException("Could not open selected map file")
-            input.use { source -> temporary.outputStream().buffered().use(source::copyTo) }
+            input.use { source -> temporary.outputStream().buffered().use { output -> source.copyTo(output) } }
             if (temporary.length() == 0L) throw IOException("Selected map file is empty")
 
             val metadata = readAndValidate(temporary)
