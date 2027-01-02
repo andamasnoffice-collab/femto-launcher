@@ -47,6 +47,7 @@ internal fun MapOfflineDialog(
     var progress by remember { mutableStateOf(0f) }
     var progressLabel by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var cacheSizeBytes by remember { mutableStateOf(cache.cacheSizeBytes()) }
     var running by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
 
@@ -122,6 +123,11 @@ internal fun MapOfflineDialog(
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(progressLabel, style = MaterialTheme.typography.bodySmall)
                 }
+                Text(
+                    "Saved map cache: " + "%.1f".format(cacheSizeBytes / (1024.0 * 1024.0)) + " MB",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (status.isNotBlank()) {
                     Text(status, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -133,6 +139,7 @@ internal fun MapOfflineDialog(
                     enabled = !running,
                     onClick = {
                         cache.clear()
+                        cacheSizeBytes = cache.cacheSizeBytes()
                         status = "Offline map cache cleared."
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -159,6 +166,7 @@ internal fun MapOfflineDialog(
                                                 progress = if (total == 0) 1f else done.toFloat() / total
                                                 progressLabel = "$done / $total tiles"
                                             }
+                                        cacheSizeBytes = cache.cacheSizeBytes()
                                         status = "Downloaded ${result.downloaded} of ${result.total} tiles; ${result.failed} failed."
                                     } catch (error: IllegalArgumentException) {
                                         status = error.message ?: "Invalid download area."
