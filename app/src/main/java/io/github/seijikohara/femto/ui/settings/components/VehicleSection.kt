@@ -17,9 +17,7 @@ import kotlinx.coroutines.launch
  * separate from the compact dashboard panels.
  */
 @Composable
-internal fun VehicleSection(
-    modifier: Modifier = Modifier,
-) {
+internal fun VehicleSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current.applicationContext
     val store = remember(context) { DataStoreVehicleRecordsStore(context) }
     val records by store.records.collectAsState(initial = VehicleRecords.Empty)
