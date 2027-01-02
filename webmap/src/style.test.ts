@@ -161,24 +161,14 @@ describe("injectFeatures: 3D buildings", () => {
             ],
         };
         const out = injectFeatures(style, BUILDINGS);
-        const layer = out.layers.find(
-            (item) => item.id === "femto-3d-buildings",
-        );
+        const layer = out.layers.find((item) => item.id === "femto-3d-buildings");
         expect(layer).toBeDefined();
-        expect(
-            layer && "source-layer" in layer ? layer["source-layer"] : undefined,
-        ).toBe("buildings");
+        expect(layer && "source-layer" in layer ? layer["source-layer"] : undefined).toBe(
+            "buildings",
+        );
         const paint = paintOf(out, "femto-3d-buildings");
-        expect(paint?.["fill-extrusion-height"]).toContainEqual([
-            "coalesce",
-            ["get", "height"],
-            0,
-        ]);
-        expect(paint?.["fill-extrusion-base"]).toContainEqual([
-            "coalesce",
-            ["get", "min_height"],
-            0,
-        ]);
+        expect(paint?.["fill-extrusion-height"]).toContainEqual(["coalesce", ["get", "height"], 0]);
+        expect(paint?.["fill-extrusion-base"]).toContainEqual(["coalesce", ["get", "min_height"], 0]);
         const accent = {
             background: "#111111",
             water: "#222222",
