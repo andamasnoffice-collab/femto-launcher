@@ -49,6 +49,8 @@ import io.github.seijikohara.femto.data.update.skipped
 import io.github.seijikohara.femto.data.weather.MetNorwayApi
 import io.github.seijikohara.femto.data.weather.WeatherRepository
 import io.github.seijikohara.femto.data.weather.WeatherSnapshot
+import io.github.seijikohara.femto.data.vehicle.VehicleRecords
+import io.github.seijikohara.femto.data.vehicle.DataStoreVehicleRecordsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +106,7 @@ internal class HomeViewModel(
     private val resolveMusicSourceComponent: (String) -> ComponentName? = { null },
     private val spectrumEnabledFlow: Flow<Boolean> = flowOf(false),
     private val spectrumBandsFor: (Flow<Boolean>) -> Flow<FloatArray?> = { flowOf(null) },
+    private val vehicleRecordsFlow: Flow<VehicleRecords> = flowOf(VehicleRecords.Empty),
 ) : ViewModel() {
     // The builds the update prompt has been answered about in this process. The
     // prompt closes on the answer itself, not on the store's write: a slow disk
@@ -158,7 +161,8 @@ internal class HomeViewModel(
             calendarFlow.catchAsDefault(TAG, "calendar", HomeUiState.Initial.calendar),
             systemStatusFlow.catchAsDefault(TAG, "system status", HomeUiState.Initial.systemStatus),
             tripStateFlow.catchAsDefault(TAG, "trip state", HomeUiState.Initial.tripState),
-        ) { core, calendar, systemStatus, tripState ->
+            vehicleRecordsFlow.catchAsDefault(TAG, "vehicle records", VehicleRecords.Empty),
+        ) { core, calendar, systemStatus, tripState, vehicleRecords ->
             HomeUiState(
                 location = core.location,
                 address = core.address,
@@ -167,6 +171,7 @@ internal class HomeViewModel(
                 calendar = calendar,
                 systemStatus = systemStatus,
                 tripState = tripState,
+                vehicleRecords = vehicleRecords,
                 updateBadge = core.updateBadge,
             )
         }.stateIn(viewModelScope, WhileUiSubscribed, HomeUiState.Initial)
@@ -491,6 +496,7 @@ internal class HomeViewModelFactory(
         val apps = AppsRepository(application)
         val displayPreferences = DisplayPreferences(application)
         val updatePreferences = UpdatePreferences(application)
+        val vehicleRecords = DataStoreVehicleRecordsStore(application)
 
         @Suppress("UNCHECKED_CAST")
         return HomeViewModel(
@@ -518,6 +524,7 @@ internal class HomeViewModelFactory(
                     .map { it.musicSpectrum }
                     .distinctUntilChanged(),
             spectrumBandsFor = audioSpectrum::bandsFlow,
+            vehicleRecordsFlow = vehicleRecords.records,
         ) as T
     }
 }
