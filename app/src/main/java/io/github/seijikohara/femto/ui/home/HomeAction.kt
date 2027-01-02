@@ -4,6 +4,7 @@ import android.content.ComponentName
 import io.github.seijikohara.femto.data.dock.DockNavId
 import io.github.seijikohara.femto.data.dock.DockStatusId
 import io.github.seijikohara.femto.data.music.MusicCommand
+import io.github.seijikohara.femto.data.vehicle.MaintenanceRecord
 import io.github.seijikohara.femto.data.places.PlaceTarget
 import io.github.seijikohara.femto.ui.home.components.AppsBarShortcut
 
@@ -100,6 +101,12 @@ internal sealed interface HomeAction {
     data object OpenAssistant : HomeAction
 
     data object ResetTrip : HomeAction
+
+    /** Save a manually entered odometer reading and retain its correction history. */
+    data class SetOdometer(val valueKm: Long, val note: String = "") : HomeAction
+
+    /** Append a maintenance event to the persistent vehicle service history. */
+    data class AddMaintenance(val record: MaintenanceRecord) : HomeAction
 
     /** The dock's long-press menu: swap a nav button one step within the visible order. */
     data class MoveDockNav(
