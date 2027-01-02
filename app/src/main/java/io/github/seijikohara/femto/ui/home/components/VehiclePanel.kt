@@ -156,6 +156,21 @@ internal fun VehiclePanel(
                     Text("Terakhir: %,d km · " .format(last.odometerKm) + java.text.DateFormat.getDateInstance().format(java.util.Date(last.servicedAtEpochMs)), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Text("Riwayat servis (${records.maintenance.size})", style = MaterialTheme.typography.labelMedium)
+            records.maintenance.sortedByDescending { it.servicedAtEpochMs }.take(5).forEach { entry ->
+                val itemName = when (entry.item) {
+                    MaintenanceItem.PERIODIC_SERVICE -> "Servis berkala"
+                    MaintenanceItem.ENGINE_OIL -> "Oli mesin"
+                    MaintenanceItem.TRANSMISSION_OIL -> "Oli matic"
+                    MaintenanceItem.AIR_CONDITIONING -> "AC"
+                }
+                Text(
+                    "$itemName · %,d km · ".format(entry.odometerKm) +
+                        java.text.DateFormat.getDateInstance().format(java.util.Date(entry.servicedAtEpochMs)) +
+                        entry.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             Text("Riwayat koreksi odometer (${records.odometerCorrections.size})", style = MaterialTheme.typography.labelMedium)
             records.odometerCorrections.takeLast(3).asReversed().forEach { correction ->
                 Text("%,d km · %s".format(correction.valueKm, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(correction.recordedAtEpochMs))) + correction.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), style = MaterialTheme.typography.bodySmall)
