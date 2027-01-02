@@ -283,10 +283,7 @@ export function injectFeatures(
                     DEFAULT_BUILDING_HEIGHT_METERS,
                     [
                         "to-number",
-                        [
-                            "get",
-                            shortbread ? "height" : "render_height",
-                        ],
+                        ["get", shortbread ? "height" : "render_height"],
                         DEFAULT_BUILDING_HEIGHT_METERS,
                     ],
                 ],
@@ -295,10 +292,7 @@ export function injectFeatures(
                     0,
                     [
                         "to-number",
-                        [
-                            "get",
-                            shortbread ? "min_height" : "render_min_height",
-                        ],
+                        ["get", shortbread ? "min_height" : "render_min_height"],
                         0,
                     ],
                 ],
