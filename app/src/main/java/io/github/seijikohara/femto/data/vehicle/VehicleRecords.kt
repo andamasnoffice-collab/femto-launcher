@@ -45,6 +45,10 @@ internal enum class MaintenanceItem {
     ENGINE_OIL,
     TRANSMISSION_OIL,
     AIR_CONDITIONING,
+    BRAKE_FLUID,
+    COOLANT,
+    AIR_FILTER,
+    SPARK_PLUGS,
 }
 
 @Serializable
