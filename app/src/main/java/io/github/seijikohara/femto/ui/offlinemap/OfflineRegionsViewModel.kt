@@ -88,9 +88,7 @@ internal class OfflineRegionsViewModel(
                 openPicker()
             }
 
-            OfflineRegionsAction.ImportPicker -> {
-                Unit
-            }
+            OfflineRegionsAction.ImportPicker -> {}
 
             is OfflineRegionsAction.ImportMbTiles -> {
                 viewModelScope.launch { port.importMbTiles(action.uri, action.displayName) }
