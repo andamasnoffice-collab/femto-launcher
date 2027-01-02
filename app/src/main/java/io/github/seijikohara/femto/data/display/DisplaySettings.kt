@@ -247,6 +247,7 @@ internal data class DisplaySettings(
     val showCalendar: Boolean,
     val showWeather: Boolean,
     val showMusic: Boolean,
+    val showVehicle: Boolean = true,
     // Whether the calendar card shows only today's date head (day, weekday,
     // month) without the agenda. Defaults false (the full agenda card); turning
     // it on frees map area, most of all when the weather card is hidden too.
@@ -337,6 +338,7 @@ internal data class DisplaySettings(
                 showCalendar = true,
                 showWeather = true,
                 showMusic = true,
+                showVehicle = true,
                 calendarDateOnly = false,
                 musicSpectrum = false,
                 musicShowAlbum = true,
