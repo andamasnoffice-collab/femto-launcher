@@ -116,6 +116,16 @@ private fun RegionList(
     if (uiState.loaded && uiState.saved.isEmpty()) {
         SettingRow(title = stringResource(R.string.offline_regions_empty))
     }
+    SettingRow(
+        title = "Import MBTiles file",
+        summary = "Save a compatible offline map permanently on this device",
+        modifier = Modifier.clickable(
+            enabled = uiState.loaded && uiState.download == null && !uiState.importing,
+            onClick = { onAction(OfflineRegionsAction.ImportPicker) },
+        ),
+    ) {
+        TrailingIcon(Lucide.Plus)
+    }
     AddRegionRow(
         enabled = uiState.loaded && uiState.download == null,
         busy = uiState.download != null,
