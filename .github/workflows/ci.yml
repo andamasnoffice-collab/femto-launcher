@@ -77,6 +77,7 @@ jobs:
       # Apply the repository's own Spotless formatter on the isolated vehicle
       # feature branch, then commit only formatter output. GITHUB_TOKEN pushes do
       # not recursively trigger another workflow run.
+      # Re-run the complete validation matrix after repository-wide formatting.
       - name: Apply official Kotlin formatter
         if: matrix.name == 'static-checks' && github.ref == 'refs/heads/feature/odometer-maintenance-tpms'
         run: |
