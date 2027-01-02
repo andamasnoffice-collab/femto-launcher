@@ -51,7 +51,10 @@ internal fun mapStyleRefFor(
     val suffix = if (isDark) "-dark" else ""
     val styleId =
         when (scheme) {
-            MapColorScheme.ACCENT -> return MapStyleRef.Accent(VERSATILES_STYLE_BASE + "colorful" + suffix + "/style.json")
+            MapColorScheme.ACCENT ->
+                return MapStyleRef.Accent(
+                    VERSATILES_STYLE_BASE + "colorful" + suffix + "/style.json",
+                )
             MapColorScheme.BRIGHT -> "colorful"
             MapColorScheme.POSITRON -> "muted"
             MapColorScheme.LIBERTY -> "natural"
