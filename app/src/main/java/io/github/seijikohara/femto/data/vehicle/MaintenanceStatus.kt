@@ -28,6 +28,9 @@ internal fun maintenanceStatus(
 
     val kmLeft = latest.nextDueOdometerKm?.let { due -> currentOdometerKm?.let { due - it } }
     val daysLeft = latest.nextDueAtEpochMs?.let { due -> (due - nowEpochMs) / MILLIS_PER_DAY }
+    if (kmLeft == null && daysLeft == null) {
+        return MaintenanceStatus(item, MaintenanceCondition.UNKNOWN, null, null, latest)
+    }
     val overdue = (kmLeft != null && kmLeft <= 0L) || (daysLeft != null && daysLeft <= 0L)
     val soon = (kmLeft != null && kmLeft <= dueSoonKm) || (daysLeft != null && daysLeft <= dueSoonDays)
     val condition = when {
