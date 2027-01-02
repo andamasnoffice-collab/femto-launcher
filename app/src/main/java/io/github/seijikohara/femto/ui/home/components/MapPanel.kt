@@ -94,6 +94,20 @@ internal fun MapPanel(
                 onOpenLicenses = onOpenLicenses,
                 attributionBottomInset = attributionBottomInset,
             )
+            if (!online) {
+                Text(
+                    text = "OFFLINE · only saved map tiles are available",
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         } else {
             ExposedMapRegion(mapConfig = mapConfig) {
                 Fallback()
