@@ -134,7 +134,11 @@ internal class MapOfflineCache private constructor(context: Context) {
         require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
 
         val tileSources =
-            styleUrls.map { rewriteOrigin(it, tileHost) }.filter { isTileHostUrl(it, tileHost) }.distinct().flatMap { styleUrl ->
+            styleUrls
+                .map { rewriteOrigin(it, tileHost) }
+                .filter { isTileHostUrl(it, tileHost) }
+                .distinct()
+                .flatMap { styleUrl ->
                 coroutineContext.ensureActive()
                 cacheStyleResources(styleUrl, tileHost)
             }.distinctBy { it.template }
@@ -153,7 +157,8 @@ internal class MapOfflineCache private constructor(context: Context) {
                 }
             }.distinct()
         require(tileUrls.size <= MAX_REGION_TILES) {
-            "This area needs ${tileUrls.size} tiles across the selected map sources. Reduce the radius or zoom range (limit: $MAX_REGION_TILES tiles)."
+            "This area needs ${tileUrls.size} tiles across the selected map sources. " +
+                "Reduce the radius or zoom range (limit: $MAX_REGION_TILES tiles)."
         }
 
         var completed = 0
@@ -186,7 +191,10 @@ internal class MapOfflineCache private constructor(context: Context) {
         val styleText = fetchText(styleUrl) ?: return emptyList()
         val style = runCatching { JSONObject(styleText) }.getOrNull() ?: return emptyList()
 
-        style.optString("sprite").let { rewriteOrigin(it, tileHost) }.takeIf { isTileHostUrl(it, tileHost) }?.let { sprite ->
+        style.optString("sprite")
+            .let { rewriteOrigin(it, tileHost) }
+            .takeIf { isTileHostUrl(it, tileHost) }
+            ?.let { sprite ->
             listOf(".json", ".png", "@2x.json", "@2x.png").forEach { suffix -> cacheResource(sprite + suffix) }
         }
 
@@ -200,12 +208,19 @@ internal class MapOfflineCache private constructor(context: Context) {
                 val tileJson = if (isTileHostUrl(sourceUrl, tileHost)) fetchText(sourceUrl) else null
                 val tileJsonObject = tileJson?.let { runCatching { JSONObject(it) }.getOrNull() }
                 val tileArray = tileJsonObject?.optJSONArray("tiles") ?: source.optJSONArray("tiles")
-                val maxZoom = tileJsonObject?.optInt("maxzoom", MAX_DOWNLOAD_ZOOM) ?: source.optInt("maxzoom", MAX_DOWNLOAD_ZOOM)
+                val maxZoom =
+                    tileJsonObject?.optInt("maxzoom", MAX_DOWNLOAD_ZOOM)
+                        ?: source.optInt("maxzoom", MAX_DOWNLOAD_ZOOM)
                 if (tileArray != null) {
                     for (index in 0 until tileArray.length()) {
                         val rawTemplate = rewriteOrigin(tileArray.optString(index), tileHost)
                         val template = resolveTileTemplate(rawTemplate, sourceUrl, tileHost)
-                        if (isTileHostUrl(template, tileHost) && template.contains("{z}") && template.contains("{x}") && template.contains("{y}")) {
+                        if (
+                            isTileHostUrl(template, tileHost) &&
+                                template.contains("{z}") &&
+                                template.contains("{x}") &&
+                                template.contains("{y}")
+                        ) {
                             tileSources += TileSource(template, maxZoom.coerceIn(MIN_DOWNLOAD_ZOOM, MAX_DOWNLOAD_ZOOM))
                         }
                     }
