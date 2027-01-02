@@ -289,6 +289,8 @@ internal class OfflineRegionsViewModel(
         val dialog: OfflineRegionsDialog? = null,
         // The offer the save confirmation shows: start takes it whole, its catalogue region and probed file included.
         val ready: RegionOffer.Ready? = null,
+        val importing: Boolean = false,
+        val importMessage: String? = null,
     )
 
     private data class Picker(
