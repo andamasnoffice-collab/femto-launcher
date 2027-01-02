@@ -151,8 +151,23 @@ internal fun VehiclePanel(
                 }
             }, enabled = serviceOdometer.isNotBlank() && intervalKm.toLongOrNull()?.let { it > 0L } == true) { Text("Simpan servis") }
             val now = System.currentTimeMillis()
+            val currentStatuses = MaintenanceItem.entries.map { item ->
+                maintenanceStatus(item, records.maintenance, records.currentOdometerKm, now)
+            }
+            val urgentCount = currentStatuses.count {
+                it.condition == MaintenanceCondition.DUE_SOON || it.condition == MaintenanceCondition.OVERDUE
+            }
+            if (urgentCount > 0) {
+                Text(
+                    if (currentStatuses.any { it.condition == MaintenanceCondition.OVERDUE })
+                        "PERLU PERAWATAN — ada item yang sudah melewati jadwal"
+                    else "PENGINGAT — ada item yang mendekati jadwal servis",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             MaintenanceItem.entries.forEach { item ->
-                val status = maintenanceStatus(item, records.maintenance, records.currentOdometerKm, now)
+                val status = currentStatuses.first { it.item == item }
                 val label = when (item) {
                     MaintenanceItem.PERIODIC_SERVICE -> "Servis berkala"
                     MaintenanceItem.ENGINE_OIL -> "Oli mesin"
