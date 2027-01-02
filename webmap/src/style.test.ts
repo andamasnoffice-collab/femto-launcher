@@ -2,6 +2,7 @@ import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vite-plus/test";
 import {
     BUILDING_EXTRUSION_OPACITY,
+    DEFAULT_BUILDING_HEIGHT_METERS,
     clampMarkerPos,
     DEFAULT_TERRAIN_TILEJSON_URL,
     injectFeatures,
@@ -167,11 +168,15 @@ describe("injectFeatures: 3D buildings", () => {
             "buildings",
         );
         const paint = paintOf(out, "femto-3d-buildings");
-        expect(paint?.["fill-extrusion-height"]).toContainEqual(["coalesce", ["get", "height"], 0]);
-        expect(paint?.["fill-extrusion-base"]).toContainEqual([
-            "coalesce",
-            ["get", "min_height"],
+        expect(paint?.["fill-extrusion-height"]).toEqual([
+            "max",
+            DEFAULT_BUILDING_HEIGHT_METERS,
+            ["to-number", ["get", "height"], DEFAULT_BUILDING_HEIGHT_METERS],
+        ]);
+        expect(paint?.["fill-extrusion-base"]).toEqual([
+            "max",
             0,
+            ["to-number", ["get", "min_height"], 0],
         ]);
         const accent = {
             background: "#111111",
