@@ -82,10 +82,10 @@ internal fun PanelsSection(
         }
     }
     SwitchRow(
-        title = "Vehicle / Maintenance",
+        title = "Vehicle summary",
         checked = uiState.showVehicle,
         onCheckedChange = { onAction(SettingsAction.SetShowVehicle(it)) },
-        summary = "Odometer, riwayat servis, dan status perawatan kendaraan",
+        summary = "Tampilkan ringkasan kendaraan di dashboard. Pengaturan lengkap ada di Vehicle & Maintenance.",
     )
     SwitchRow(
         title = stringResource(R.string.settings_group_panel_weather),
