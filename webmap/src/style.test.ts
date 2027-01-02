@@ -168,7 +168,18 @@ describe("injectFeatures: 3D buildings", () => {
         ).toBe("buildings");
         const paint = paintOf(out, "femto-3d-buildings");
         expect(paint?.["fill-extrusion-height"]).toContainEqual(["coalesce", ["get", "height"], 0]);
-        expect(paint?.["fill-extrusion-base"]).toContainEqual(["coalesce", ["get", "min_height"], 0]);
+        expect(paint?.["fill-extrusion-base"]).toContainEqual(["coalesce", ["get", "min_height"], 0]);        const accent = {
+            background: "#111111",
+            water: "#222222",
+            land: "#333333",
+            roadMajor: "#444444",
+            roadMinor: "#555555",
+            roadCasing: "#666666",
+            building: "#777777",
+            label: "#888888",
+        };
+        const recoloured = injectFeatures(style, { ...OFF, accent });
+        expect(paintOf(recoloured, "buildings-fill")?.["fill-color"]).toBe(accent.building);
     });
 
     it("does not inject without a vector source", () => {
