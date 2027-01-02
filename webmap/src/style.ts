@@ -250,8 +250,10 @@ export function injectFeatures(
     // VersaTiles Shortbread uses `buildings` with `height` / `min_height`;
     // legacy OpenMapTiles uses `building` with render_height properties.
     const buildingLayer = nextStyle.layers.find(
-        (layer) => layer.type === "fill" &&
-            (sourceLayerOf(layer) === "buildings" || sourceLayerOf(layer) === "building"),
+        (layer) =>
+            layer.type === "fill" &&
+            (sourceLayerOf(layer) === "buildings" ||
+                sourceLayerOf(layer) === "building"),
     );
     const buildingSourceLayer = buildingLayer ? sourceLayerOf(buildingLayer) : undefined;
     const shortbread = buildingSourceLayer === "buildings";
@@ -268,11 +270,21 @@ export function injectFeatures(
             paint: {
                 "fill-extrusion-color": features.buildingColor,
                 "fill-extrusion-height": [
-                    "interpolate", ["linear"], ["zoom"], 14, 0, 16,
+                    "interpolate",
+                    ["linear"],
+                    ["zoom"],
+                    14,
+                    0,
+                    16,
                     ["coalesce", ["get", shortbread ? "height" : "render_height"], 0],
                 ],
                 "fill-extrusion-base": [
-                    "interpolate", ["linear"], ["zoom"], 14, 0, 16,
+                    "interpolate",
+                    ["linear"],
+                    ["zoom"],
+                    14,
+                    0,
+                    16,
                     ["coalesce", ["get", shortbread ? "min_height" : "render_min_height"], 0],
                 ],
                 "fill-extrusion-opacity": BUILDING_EXTRUSION_OPACITY,
