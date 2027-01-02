@@ -150,10 +150,8 @@ internal fun MapOfflineDialog(
                                     try {
                                         val result =
                                             cache.downloadRegion(lat, lon, distance, low, high, styleUrls = styleUrls) { done, total ->
-                                                scope.launch {
-                                                    progress = if (total == 0) 1f else done.toFloat() / total
-                                                    progressLabel = "$done / $total tiles"
-                                                }
+                                                progress = if (total == 0) 1f else done.toFloat() / total
+                                                progressLabel = "$done / $total tiles"
                                             }
                                         status = "Downloaded ${result.downloaded} of ${result.total} tiles; ${result.failed} failed."
                                     } catch (error: IllegalArgumentException) {
