@@ -13,6 +13,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.net.URI
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 import kotlin.math.PI
@@ -291,8 +292,8 @@ internal class MapOfflineCache private constructor(context: Context) {
 
         internal fun isTileHostUrl(url: String, tileHost: String): Boolean =
             runCatching {
-                val requested = Uri.parse(url)
-                val configured = Uri.parse(tileHost)
+                val requested = URI(url)
+                val configured = URI(tileHost)
                 requested.scheme == "https" &&
                     requested.host == configured.host &&
                     requested.port == configured.port
