@@ -180,9 +180,7 @@ describe("injectFeatures: 3D buildings", () => {
             label: "#888888",
         };
         const recoloured = injectFeatures(style, { ...OFF, accent });
-        expect(paintOf(recoloured, "buildings-fill")?.["fill-color"]).toBe(
-            accent.building,
-        );
+        expect(paintOf(recoloured, "buildings-fill")?.["fill-color"]).toBe(accent.building);
     });
 
     it("does not inject without a vector source", () => {
