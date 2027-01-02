@@ -91,7 +91,14 @@ internal class MapOfflineCache private constructor(
                     intercept(url, offlineOnly = true, tileHost = tileHost)
                 } else {
                     mutableOfflineMisses.value += 1
-                    WebResourceResponse("text/plain", "UTF-8", 504, "Offline cache miss", corsHeaders("text/plain"), null)
+                    WebResourceResponse(
+                        "text/plain",
+                        "UTF-8",
+                        504,
+                        "Offline cache miss",
+                        corsHeaders("text/plain"),
+                        null,
+                    )
                 }
             } else if (!response.isSuccessful || body == null) {
                 val code = response.code
@@ -104,14 +111,28 @@ internal class MapOfflineCache private constructor(
                 }
             } else {
                 val mime = body.contentType()?.let { "${it.type}/${it.subtype}" } ?: "application/octet-stream"
-                WebResourceResponse(mime, body.contentType()?.charset()?.name() ?: "UTF-8", 200, "OK", corsHeaders(mime), body.byteStream())
+                WebResourceResponse(
+                    mime,
+                    body.contentType()?.charset()?.name() ?: "UTF-8",
+                    200,
+                    "OK",
+                    corsHeaders(mime),
+                    body.byteStream(),
+                )
             }
         } catch (_: IOException) {
             if (!offlineOnly) {
                 intercept(url, offlineOnly = true, tileHost = tileHost)
             } else {
                 mutableOfflineMisses.value += 1
-                WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", corsHeaders("text/plain"), null)
+                WebResourceResponse(
+                    "text/plain",
+                    "UTF-8",
+                    504,
+                    "Offline map resource unavailable",
+                    corsHeaders("text/plain"),
+                    null,
+                )
             }
         }
     }
@@ -204,6 +225,7 @@ internal class MapOfflineCache private constructor(
             "Access-Control-Expose-Headers" to "Content-Length, Content-Type, Cache-Control, ETag",
             "Content-Type" to contentType,
         )
+
     private fun cacheStyleResources(
         styleUrl: String,
         tileHost: String,
