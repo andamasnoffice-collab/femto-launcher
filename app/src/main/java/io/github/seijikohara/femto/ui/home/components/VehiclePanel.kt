@@ -123,11 +123,21 @@ internal fun VehiclePanel(
             Text("Interval penggantian / pemeriksaan (km)", style = MaterialTheme.typography.labelSmall)
             BasicTextField(value = intervalKm, onValueChange = { intervalKm = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (intervalKm.isEmpty()) Text("Contoh: 5.000 km") ; inner() })
             Text("Jatuh tempo dihitung otomatis dari odometer saat servis. Interval dapat diubah sesuai buku manual dan kondisi kendaraan.", style = MaterialTheme.typography.bodySmall)
+            val calculatedDue = serviceOdometer.toLongOrNull()?.let { serviced ->
+                intervalKm.toLongOrNull()?.takeIf { it > 0L }?.let { interval ->
+                    runCatching { Math.addExact(serviced, interval) }.getOrNull()
+                }
+            }
+            Text(
+                calculatedDue?.let { "Jadwal berikutnya: %,d km".format(it) }
+                    ?: "Masukkan odometer dan interval yang valid",
+                style = MaterialTheme.typography.labelMedium,
+            )
             BasicTextField(value = dueDate, onValueChange = { dueDate = it }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (dueDate.isEmpty()) Text("Tanggal jatuh tempo YYYY-MM-DD (opsional)") ; inner() })
             Button(onClick = {
                 val servicedKm = serviceOdometer.toLongOrNull()
                 val interval = intervalKm.toLongOrNull()
-                val dueKm = interval?.takeIf { it > 0L }?.let { servicedKm?.plus(it) }
+                val dueKm = servicedKm?.let { serviced -> interval?.takeIf { it > 0L }?.let { step -> runCatching { Math.addExact(serviced, step) }.getOrNull() } }
                 val dueAt = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull() }
                 if (servicedKm != null && interval != null && interval > 0L && dueKm != null && (dueDate.isBlank() || dueAt != null)) {
                     onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, System.currentTimeMillis(), servicedKm, dueKm, dueAt, note))
