@@ -87,7 +87,10 @@ internal class FakeOfflineRegionsPort(
         cancels++
     }
 
-    override suspend fun importMbTiles(uri: Uri, displayName: String?): Result<Unit> = Result.success(Unit)
+    override suspend fun importMbTiles(
+        uri: Uri,
+        displayName: String?,
+    ): Result<Unit> = Result.success(Unit)
 
     override suspend fun delete(regionId: String) {
         deleted += regionId

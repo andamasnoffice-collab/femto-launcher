@@ -127,8 +127,15 @@ internal class OfflineRegionFiles(
             .firstOrNull { it.isFile && it.length() > 0L }
     }
 
-    fun registerImported(imported: ImportedMbTiles, savedAtEpochMs: Long): Boolean {
-        if (!imported.file.isFile || imported.file.length() != imported.sizeBytes || imported.sizeBytes <= 0L) return false
+    fun registerImported(
+        imported: ImportedMbTiles,
+        savedAtEpochMs: Long,
+    ): Boolean {
+        if (!imported.file.isFile || imported.file.length() != imported.sizeBytes ||
+            imported.sizeBytes <= 0L
+        ) {
+            return false
+        }
         val record = SavedRegionRecord(
             id = imported.id,
             name = imported.name,

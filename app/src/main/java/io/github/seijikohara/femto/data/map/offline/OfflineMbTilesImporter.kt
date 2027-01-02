@@ -1,8 +1,8 @@
 package io.github.seijikohara.femto.data.map.offline
 
 import android.content.ContentResolver
-import android.net.Uri
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -17,7 +17,10 @@ internal class OfflineMbTilesImporter(
     private val resolver: ContentResolver,
     private val regionsDirectory: File,
 ) {
-    fun import(uri: Uri, displayName: String?): ImportedMbTiles {
+    fun import(
+        uri: Uri,
+        displayName: String?,
+    ): ImportedMbTiles {
         require(uri.scheme == "content" || uri.scheme == "file") { "Unsupported map document" }
         if (!regionsDirectory.exists() && !regionsDirectory.mkdirs()) {
             throw IOException("Could not create offline map directory")
@@ -29,9 +32,11 @@ internal class OfflineMbTilesImporter(
             if (temporary.length() == 0L) throw IOException("Selected map file is empty")
 
             val metadata = readAndValidate(temporary)
-            val digest = MessageDigest.getInstance("SHA-256")
+            val digest = MessageDigest
+                .getInstance("SHA-256")
                 .digest(metadata.bounds.joinToString(",").toByteArray() + temporary.name.toByteArray())
-                .take(8).joinToString("") { "%02x".format(it) }
+                .take(8)
+                .joinToString("") { "%02x".format(it) }
             val id = "import-$digest"
             val target = File(regionsDirectory, regionFileKey(id) + ".mbtiles")
             if (target.exists()) throw IOException("This map package is already imported")
@@ -39,17 +44,24 @@ internal class OfflineMbTilesImporter(
 
             return ImportedMbTiles(
                 id = id,
-                name = displayName?.substringBeforeLast('.', displayName)?.take(80)
+                name = displayName
+                    ?.substringBeforeLast('.', displayName)
+                    ?.take(80)
                     ?.takeIf(String::isNotBlank) ?: "Imported offline map",
                 file = target,
                 sizeBytes = target.length(),
                 polygon = listOf(
                     listOf(
-                        metadata.bounds[0], metadata.bounds[1],
-                        metadata.bounds[2], metadata.bounds[1],
-                        metadata.bounds[2], metadata.bounds[3],
-                        metadata.bounds[0], metadata.bounds[3],
-                        metadata.bounds[0], metadata.bounds[1],
+                        metadata.bounds[0],
+                        metadata.bounds[1],
+                        metadata.bounds[2],
+                        metadata.bounds[1],
+                        metadata.bounds[2],
+                        metadata.bounds[3],
+                        metadata.bounds[0],
+                        metadata.bounds[3],
+                        metadata.bounds[0],
+                        metadata.bounds[1],
                     ),
                 ),
                 minZoom = metadata.minZoom,
@@ -63,12 +75,13 @@ internal class OfflineMbTilesImporter(
     private fun readAndValidate(file: File): Metadata {
         val database = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
         return database.use {
-            val tables = it.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type='table'",
-                null,
-            ).use { cursor ->
-                buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
-            }
+            val tables = it
+                .rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type='table'",
+                    null,
+                ).use { cursor ->
+                    buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                }
             if ("tiles" !in tables || "metadata" !in tables) {
                 throw IOException("File is not a supported MBTiles database")
             }
@@ -101,7 +114,11 @@ internal class OfflineMbTilesImporter(
         }
     }
 
-    private data class Metadata(val bounds: List<Double>, val minZoom: Int, val maxZoom: Int)
+    private data class Metadata(
+        val bounds: List<Double>,
+        val minZoom: Int,
+        val maxZoom: Int,
+    )
 }
 
 internal data class ImportedMbTiles(

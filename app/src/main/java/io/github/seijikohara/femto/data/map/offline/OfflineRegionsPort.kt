@@ -26,7 +26,10 @@ internal interface OfflineRegionsPort {
 
     fun cancel()
 
-    suspend fun importMbTiles(uri: Uri, displayName: String?): Result<Unit>
+    suspend fun importMbTiles(
+        uri: Uri,
+        displayName: String?,
+    ): Result<Unit>
 
     suspend fun delete(regionId: String)
 }

@@ -103,7 +103,10 @@ internal sealed interface OfflineRegionsAction {
 
     data object ImportPicker : OfflineRegionsAction
 
-    data class ImportMbTiles(val uri: Uri, val displayName: String?) : OfflineRegionsAction
+    data class ImportMbTiles(
+        val uri: Uri,
+        val displayName: String?,
+    ) : OfflineRegionsAction
 
     data object RetryCatalog : OfflineRegionsAction
 
