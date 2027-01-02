@@ -1,0 +1,230 @@
+package io.github.seijikohara.femto.ui.home.components
+
+import android.content.Context
+import android.webkit.WebResourceResponse
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import okhttp3.Cache
+import okhttp3.CacheControl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
+import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.sinh
+
+/**
+ * Persistent disk cache and bounded regional downloader for VersaTiles Shortbread.
+ * The cache lives in filesDir (not cacheDir), so Android's cache cleaner does not
+ * silently remove a downloaded region.
+ *
+ * Online requests are revalidated with the server. Offline requests are cache-only
+ * and return 504 on a miss, allowing MapLibre to draw neighbouring cached tiles.
+ */
+internal class MapOfflineCache(context: Context) {
+    private val diskCache =
+        Cache(
+            directory = File(context.filesDir, CACHE_DIRECTORY),
+            maxSize = MAX_CACHE_BYTES,
+        )
+
+    private val client =
+        OkHttpClient.Builder()
+            .cache(diskCache)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(45, TimeUnit.SECONDS)
+            .addNetworkInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                // VersaTiles demo tiles expire after six hours and frontend assets
+                // are no-cache. Keep successful responses on-device for offline use;
+                // online requests below still revalidate before using them.
+                response.newBuilder()
+                    .header("Cache-Control", "public, max-age=31536000")
+                    .build()
+            }
+            .build()
+
+    /** Intercept only the official VersaTiles origin; custom style URLs stay untouched. */
+    fun intercept(url: String, offlineOnly: Boolean): WebResourceResponse? {
+        if (!url.startsWith(VERSATILES_ORIGIN)) return null
+        val request =
+            Request.Builder()
+                .url(url)
+                .cacheControl(
+                    if (offlineOnly) {
+                        CacheControl.FORCE_CACHE
+                    } else {
+                        CacheControl.Builder().noCache().build()
+                    },
+                )
+                .build()
+        return try {
+            val response = client.newCall(request).execute()
+            val body = response.body
+            if (response.code == 504 && response.cacheResponse == null) {
+                response.close()
+                WebResourceResponse("text/plain", "UTF-8", 504, "Offline cache miss", emptyMap(), null)
+            } else if (!response.isSuccessful || body == null) {
+                val code = response.code
+                val reason = response.message.ifBlank { "Map resource unavailable" }
+                response.close()
+                WebResourceResponse("text/plain", "UTF-8", code, reason, emptyMap(), null)
+            } else {
+                val mime = body.contentType()?.let { "${it.type}/${it.subtype}" } ?: "application/octet-stream"
+                WebResourceResponse(mime, body.contentType()?.charset()?.name() ?: "UTF-8", body.byteStream())
+            }
+        } catch (_: IOException) {
+            WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", emptyMap(), null)
+        }
+    }
+
+    /**
+     * Download vector tiles intersecting a circular region. The hosted OSM
+     * Shortbread source is published through zoom 14; higher zooms are rejected.
+     */
+    suspend fun downloadRegion(
+        latitude: Double,
+        longitude: Double,
+        radiusKm: Double,
+        minZoom: Int,
+        maxZoom: Int,
+        onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
+    ): DownloadResult = withContext(Dispatchers.IO) {
+        require(latitude in -85.0..85.0) { "Latitude must be between -85 and 85 degrees." }
+        require(longitude in -180.0..180.0) { "Longitude must be between -180 and 180 degrees." }
+        require(radiusKm in 0.5..100.0) { "Radius must be between 0.5 and 100 km." }
+        require(minZoom in MIN_DOWNLOAD_ZOOM..MAX_DOWNLOAD_ZOOM) { "Minimum zoom must be between 0 and 14." }
+        require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
+
+        val tiles = (minZoom..maxZoom).flatMap { zoom -> tilesInCircle(latitude, longitude, radiusKm, zoom) }.distinct()
+        require(tiles.size <= MAX_REGION_TILES) {
+            "This area needs ${tiles.size} tiles. Reduce the radius or zoom range (limit: $MAX_REGION_TILES tiles)."
+        }
+
+        var completed = 0
+        var downloaded = 0
+        var failed = 0
+        tiles.forEach { tile ->
+            coroutineContext.ensureActive()
+            val url = "$VERSATILES_ORIGIN/tiles/osm-vector/${tile.z}/${tile.x}/${tile.y}"
+            try {
+                val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body
+                    if (response.isSuccessful && body != null) {
+                        // Consume the full body so OkHttp commits the tile to disk cache.
+                        body.bytes()
+                        downloaded++
+                    } else {
+                        failed++
+                    }
+                }
+            } catch (_: IOException) {
+                failed++
+            }
+            completed++
+            onProgress(completed, tiles.size)
+        }
+        DownloadResult(total = tiles.size, downloaded = downloaded, failed = failed)
+    }
+
+    fun cacheSizeBytes(): Long = diskCache.size()
+
+    fun clear() {
+        diskCache.evictAll()
+    }
+
+    fun close() {
+        client.dispatcher.cancelAll()
+        diskCache.close()
+    }
+
+    internal data class DownloadResult(
+        val total: Int,
+        val downloaded: Int,
+        val failed: Int,
+    )
+
+    internal data class TileCoordinate(val z: Int, val x: Int, val y: Int)
+
+    companion object {
+        const val VERSATILES_ORIGIN = "https://tiles.versatiles.org"
+        const val MIN_DOWNLOAD_ZOOM = 0
+        const val MAX_DOWNLOAD_ZOOM = 14
+        const val MAX_REGION_TILES = 5000
+        private const val CACHE_DIRECTORY = "versatiles-offline-cache"
+        private const val MAX_CACHE_BYTES = 512L * 1024L * 1024L
+        private const val EARTH_RADIUS_KM = 6371.0088
+
+        internal fun tilesInCircle(
+            latitude: Double,
+            longitude: Double,
+            radiusKm: Double,
+            zoom: Int,
+        ): List<TileCoordinate> {
+            require(zoom in MIN_DOWNLOAD_ZOOM..MAX_DOWNLOAD_ZOOM)
+            val latDelta = Math.toDegrees(radiusKm / EARTH_RADIUS_KM)
+            val lonDelta = latDelta / cos(Math.toRadians(latitude)).coerceAtLeast(0.01)
+            val west = (longitude - lonDelta).coerceIn(-180.0, 180.0)
+            val east = (longitude + lonDelta).coerceIn(-180.0, 180.0)
+            val south = (latitude - latDelta).coerceIn(-85.0, 85.0)
+            val north = (latitude + latDelta).coerceIn(-85.0, 85.0)
+            val minX = lonToTileX(west, zoom)
+            val maxX = lonToTileX(east, zoom)
+            val minY = latToTileY(north, zoom)
+            val maxY = latToTileY(south, zoom)
+            return buildList {
+                for (x in minX..maxX) {
+                    for (y in minY..maxY) {
+                        val center = tileCenter(x, y, zoom)
+                        if (distanceKm(latitude, longitude, center.first, center.second) <= radiusKm * 1.15) {
+                            add(TileCoordinate(zoom, x, y))
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun lonToTileX(longitude: Double, zoom: Int): Int {
+            val n = 2.0.pow(zoom)
+            return floor((longitude + 180.0) / 360.0 * n).toInt().coerceIn(0, n.toInt() - 1)
+        }
+
+        private fun latToTileY(latitude: Double, zoom: Int): Int {
+            val latRad = Math.toRadians(latitude.coerceIn(-85.05112878, 85.05112878))
+            val n = 2.0.pow(zoom)
+            return floor((1.0 - ln(sinh(latRad) + 1.0 / cos(latRad)) / PI) / 2.0 * n)
+                .toInt()
+                .coerceIn(0, n.toInt() - 1)
+        }
+
+        private fun tileCenter(x: Int, y: Int, zoom: Int): Pair<Double, Double> {
+            val n = 2.0.pow(zoom)
+            val longitude = (x + 0.5) / n * 360.0 - 180.0
+            val mercator = PI * (1.0 - 2.0 * (y + 0.5) / n)
+            val latitude = Math.toDegrees(atan(sinh(mercator)))
+            return latitude to longitude
+        }
+
+        private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+            val dLat = Math.toRadians(lat2 - lat1)
+            val dLon = Math.toRadians(lon2 - lon1)
+            val a =
+                sinHalf(dLat) * sinHalf(dLat) +
+                    cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+                    sinHalf(dLon) * sinHalf(dLon)
+            return 2.0 * EARTH_RADIUS_KM * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
+        }
+
+        private fun sinHalf(value: Double) = kotlin.math.sin(value / 2.0)
+    }
+}
