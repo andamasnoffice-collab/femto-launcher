@@ -57,7 +57,7 @@ internal class MapOfflineCache private constructor(context: Context) {
 
     /** Intercept only the official VersaTiles origin; custom style URLs stay untouched. */
     fun intercept(url: String, offlineOnly: Boolean): WebResourceResponse? {
-        if (!url.startsWith(VERSATILES_ORIGIN)) return null
+        if (!isVersaTilesUrl(url)) return null
         val request =
             Request.Builder()
                 .url(url)
@@ -116,7 +116,7 @@ internal class MapOfflineCache private constructor(context: Context) {
         require(minZoom in MIN_DOWNLOAD_ZOOM..MAX_DOWNLOAD_ZOOM) { "Minimum zoom must be between 0 and 14." }
         require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
 
-        styleUrls.filter { it.startsWith("$VERSATILES_ORIGIN/") }.distinct().forEach { styleUrl ->
+        styleUrls.filter(::isVersaTilesUrl).distinct().forEach { styleUrl ->
             coroutineContext.ensureActive()
             cacheStyleResources(styleUrl)
         }
@@ -156,7 +156,7 @@ internal class MapOfflineCache private constructor(context: Context) {
         val styleText = fetchText(styleUrl) ?: return
         val style = runCatching { JSONObject(styleText) }.getOrNull() ?: return
 
-        style.optString("sprite").takeIf { it.startsWith("$VERSATILES_ORIGIN/") }?.let { sprite ->
+        style.optString("sprite").takeIf(::isVersaTilesUrl)?.let { sprite ->
             listOf(".json", ".png", "@2x.json", "@2x.png").forEach { suffix -> cacheResource(sprite + suffix) }
         }
 
@@ -166,12 +166,12 @@ internal class MapOfflineCache private constructor(context: Context) {
             while (names.hasNext()) {
                 val source = sources.optJSONObject(names.next()) ?: continue
                 val sourceUrl = source.optString("url")
-                if (sourceUrl.startsWith("$VERSATILES_ORIGIN/")) fetchText(sourceUrl)
+                if (isVersaTilesUrl(sourceUrl)) fetchText(sourceUrl)
             }
         }
 
         val glyphTemplate = style.optString("glyphs")
-        if (glyphTemplate.startsWith("$VERSATILES_ORIGIN/")) {
+        if (isVersaTilesUrl(glyphTemplate)) {
             val fonts = linkedSetOf<String>()
             val layers = style.optJSONArray("layers")
             if (layers != null) {
@@ -251,6 +251,9 @@ internal class MapOfflineCache private constructor(context: Context) {
         const val MIN_DOWNLOAD_ZOOM = 0
         const val MAX_DOWNLOAD_ZOOM = 14
         const val MAX_REGION_TILES = 5000
+
+        private fun isVersaTilesUrl(url: String): Boolean =
+            runCatching { Uri.parse(url).let { it.scheme == "https" && it.host == "tiles.versatiles.org" } }.getOrDefault(false)
         private const val CACHE_DIRECTORY = "versatiles-offline-cache"
         private const val MAX_CACHE_BYTES = 512L * 1024L * 1024L
         private const val EARTH_RADIUS_KM = 6371.0088
