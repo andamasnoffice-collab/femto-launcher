@@ -255,19 +255,12 @@ export function injectFeatures(
     const buildingLayer = nextStyle.layers.find(
         (layer) =>
             layer.type === "fill" &&
-            (sourceLayerOf(layer) === "buildings" ||
-                sourceLayerOf(layer) === "building"),
+            (sourceLayerOf(layer) === "buildings" || sourceLayerOf(layer) === "building"),
     );
-    const buildingSourceLayer =
-        buildingLayer ? sourceLayerOf(buildingLayer) : undefined;
+    const buildingSourceLayer = buildingLayer ? sourceLayerOf(buildingLayer) : undefined;
     const shortbread = buildingSourceLayer === "buildings";
     // Wait for the theme colour and a known building schema before injection.
-    if (
-        features.buildings &&
-        features.buildingColor &&
-        src &&
-        buildingSourceLayer
-    ) {
+    if (features.buildings && features.buildingColor && src && buildingSourceLayer) {
         const firstSymbol = nextStyle.layers.find((l) => l.type === "symbol");
         const buildings = {
             id: "femto-3d-buildings",
@@ -285,11 +278,7 @@ export function injectFeatures(
                     14,
                     0,
                     16,
-                    [
-                        "coalesce",
-                        ["get", shortbread ? "height" : "render_height"],
-                        0,
-                    ],
+                    ["coalesce", ["get", shortbread ? "height" : "render_height"], 0],
                 ],
                 "fill-extrusion-base": [
                     "interpolate",
@@ -298,21 +287,13 @@ export function injectFeatures(
                     14,
                     0,
                     16,
-                    [
-                        "coalesce",
-                        ["get", shortbread ? "min_height" : "render_min_height"],
-                        0,
-                    ],
+                    ["coalesce", ["get", shortbread ? "min_height" : "render_min_height"], 0],
                 ],
                 "fill-extrusion-opacity": BUILDING_EXTRUSION_OPACITY,
             },
         } as LayerSpecification;
         if (firstSymbol)
-            nextStyle.layers.splice(
-                nextStyle.layers.indexOf(firstSymbol),
-                0,
-                buildings,
-            );
+            nextStyle.layers.splice(nextStyle.layers.indexOf(firstSymbol), 0, buildings);
         else nextStyle.layers.push(buildings);
     }
     if (features.terrain) {
