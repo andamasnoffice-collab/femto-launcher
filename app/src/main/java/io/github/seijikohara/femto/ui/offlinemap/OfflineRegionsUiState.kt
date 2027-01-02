@@ -1,5 +1,6 @@
 package io.github.seijikohara.femto.ui.offlinemap
 
+import android.net.Uri
 import io.github.seijikohara.femto.data.map.offline.OfflineStorageLimit
 import io.github.seijikohara.femto.data.map.offline.RegionDownload
 import io.github.seijikohara.femto.data.map.offline.RegionOffer
@@ -19,6 +20,8 @@ internal data class OfflineRegionsUiState(
     val limit: OfflineStorageLimit = OfflineStorageLimit.NONE,
     val picker: RegionPickerUiState? = null,
     val dialog: OfflineRegionsDialog? = null,
+    val importing: Boolean = false,
+    val importMessage: String? = null,
 )
 
 internal sealed interface RegionPickerUiState {
@@ -99,6 +102,13 @@ internal sealed interface OfflineRegionsAction {
 
     /** Open the picker, which fetches the region list. */
     data object AddRegion : OfflineRegionsAction
+
+    data object ImportPicker : OfflineRegionsAction
+
+    data class ImportMbTiles(
+        val uri: Uri,
+        val displayName: String?,
+    ) : OfflineRegionsAction
 
     data object RetryCatalog : OfflineRegionsAction
 

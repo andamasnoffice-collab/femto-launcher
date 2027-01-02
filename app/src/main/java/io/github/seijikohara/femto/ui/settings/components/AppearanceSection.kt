@@ -140,6 +140,7 @@ internal fun AppearanceSection(
                     listOf(
                         MapColorScheme.STANDARD to stringResource(R.string.settings_map_scheme_standard),
                         MapColorScheme.ACCENT to stringResource(R.string.settings_map_scheme_accent),
+                        MapColorScheme.VERSATILES to stringResource(R.string.settings_map_scheme_versatiles),
                         MapColorScheme.POSITRON to stringResource(R.string.settings_map_scheme_positron),
                         MapColorScheme.BRIGHT to stringResource(R.string.settings_map_scheme_bright),
                         MapColorScheme.LIBERTY to stringResource(R.string.settings_map_scheme_liberty),
@@ -157,6 +158,7 @@ internal fun AppearanceSection(
                     listOf(
                         MapColorScheme.STANDARD to stringResource(R.string.settings_map_scheme_standard),
                         MapColorScheme.ACCENT to stringResource(R.string.settings_map_scheme_accent),
+                        MapColorScheme.VERSATILES to stringResource(R.string.settings_map_scheme_versatiles),
                         MapColorScheme.DARK_MATTER to
                             stringResource(R.string.settings_map_scheme_dark_matter),
                         MapColorScheme.DARK to stringResource(R.string.settings_map_scheme_dark),

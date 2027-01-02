@@ -115,6 +115,60 @@ export function rewriteHost(url: string, from: string, to: string): string {
     return rest === "" || rest.startsWith("/") || rest.startsWith("?") ? to + rest : url;
 }
 
+/**
+ * Resolve one MapLibre request for online or local MBTiles rendering.
+ * OpenFreeMap style, sprite and glyph resources remain separate from the vector TileJSON.
+ */
+export function resolveMapRequestUrl(
+    url: string,
+    tileHost: string,
+    offlineTilesEnabled: boolean,
+    offlineTileJsonUrl: string,
+): string {
+    const isOpenFreeMapTileJson =
+        url === `${UPSTREAM_TILE_HOST}/planet` ||
+        url.startsWith(`${UPSTREAM_TILE_HOST}/planet?`) ||
+        url === `${UPSTREAM_TILE_HOST}/planet.json`;
+    const isVersaTilesVectorTileJson =
+        url === "https://tiles.versatiles.org/tiles/osm-vector/tiles.json";
+    if (offlineTilesEnabled && (isOpenFreeMapTileJson || isVersaTilesVectorTileJson)) {
+        return offlineTileJsonUrl;
+    }
+    return rewriteHost(url, UPSTREAM_TILE_HOST, tileHost);
+}
+
+/**
+ * Remove remote-only decorations from a built-in style for a true offline render.
+ * MapLibre GL JS can render text with local system fonts when the glyphs URL is absent.
+ */
+export function localizeStyleForOffline(style: StyleSpecification): StyleSpecification {
+    const sources = { ...style.sources };
+    const remoteRasterIds = new Set(
+        Object.entries(sources)
+            .filter(([, source]) => source.type === "raster" || source.type === "raster-dem")
+            .map(([id]) => id),
+    );
+    remoteRasterIds.forEach((id) => delete sources[id]);
+
+    const layers = style.layers.flatMap<LayerSpecification>((layer): LayerSpecification[] => {
+        if ("source" in layer && remoteRasterIds.has(layer.source)) return [];
+        if (layer.type !== "symbol") return [layer];
+
+        const layout = { ...layer.layout };
+        const hasText = layout["text-field"] !== undefined;
+        delete layout["icon-image"];
+        if (!hasText) return [];
+        layout["text-font"] = ["sans-serif"];
+        return [{ ...layer, layout }];
+    });
+
+    const offlineStyle: StyleSpecification = { ...style, sources, layers };
+    delete offlineStyle.glyphs;
+    delete offlineStyle.sprite;
+    delete offlineStyle.terrain;
+    return offlineStyle;
+}
+
 const ACCENT_LAND = recolorData.accentLandLayers;
 
 // The lowest the self-marker drops below centre, as a fraction of map height,

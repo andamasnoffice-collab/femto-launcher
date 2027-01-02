@@ -8,6 +8,7 @@
 // by name. `MapLibreMap` is the library's own alias for its `Map` export, which
 // would otherwise shadow the global `Map`.
 import { AttributionControl, MapLibreMap, Marker, setWorkerUrl } from "maplibre-gl";
+import type { StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // MapLibre 6 resolves its worker through `import.meta.url`, which a bundler
 // cannot honour, so every bundled consumer must hand it the URL. `?worker&url`
@@ -27,8 +28,9 @@ import type { RouteAlternatives, RouteLine } from "../route";
 import {
     type AccentColors,
     injectFeatures,
+    localizeStyleForOffline,
     NON_TILE_HOST_SOURCE_IDS,
-    rewriteHost,
+    resolveMapRequestUrl,
     UPSTREAM_TILE_HOST,
 } from "../style";
 import { installLongPress } from "./osm-long-press";
@@ -52,10 +54,30 @@ declare global {
         // the host will push, so a cold start fetches no hosted style it is
         // about to replace.
         initialStyleUrl(): string;
+        // True when the host has a local MBTiles extract for the current GPS fix
+        // and connectivity is unavailable.
+        offlineTilesEnabled(): boolean;
     }
 }
 
 const DEFAULT_STYLE_URL = `${UPSTREAM_TILE_HOST}/styles/positron`;
+
+// The constructor has no transformStyle hook. In offline mode it must not boot
+// the hosted style even briefly: its sprite, glyph and raster resources are not
+// available without a connection. Android pushes the selected built-in style
+// as soon as the page is ready; applyStyle then localizes that style before it
+// is installed. This tiny local style is only the no-network bootstrap frame.
+const OFFLINE_BOOTSTRAP_STYLE: StyleSpecification = {
+    version: 8,
+    sources: {},
+    layers: [
+        {
+            id: "femto-offline-bootstrap-background",
+            type: "background",
+            paint: { "background-color": "#15191f" },
+        },
+    ],
+};
 
 // Grace period for both outcome-gated fatals (the style-load and no-tile
 // watchdogs in load-outcome.ts): long enough that a slow-but-healthy first
@@ -84,7 +106,10 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
     const tileHost = bridge?.tileHost() || UPSTREAM_TILE_HOST;
     const terrainUrl = bridge?.terrainTileJsonUrl() || "";
     const initialStyleUrl = bridge?.initialStyleUrl() || DEFAULT_STYLE_URL;
+    const offlineTilesEnabled = bridge?.offlineTilesEnabled() || false;
+    const offlineTileJsonUrl = "https://appassets.androidplatform.net/offline/tilejson.json";
     if (tileHost !== UPSTREAM_TILE_HOST) log(`tile host: ${tileHost}`);
+    if (offlineTilesEnabled) log("using local MBTiles vector tiles");
 
     // Mutable style state in one const holder (let/var are banned — see the
     // lint block in vite.config.ts and no-let.js). The follow camera's state
@@ -110,14 +135,16 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         const styleWatchdog = createStyleLoadWatchdog({ graceMs: LOAD_FATAL_GRACE_MS, reporter });
         const liveMap = new MapLibreMap({
             container: "map",
-            style: initialStyleUrl,
+            style: offlineTilesEnabled ? OFFLINE_BOOTSTRAP_STYLE : initialStyleUrl,
             center: [0, 0],
             zoom: 1,
             attributionControl: false,
-            // Every request the upstream origin would receive — tiles, sprites,
-            // glyphs, hosted styles, the bundled styles' sources — goes to the
-            // configured host instead, so a mirror needs no style rewriting.
-            transformRequest: (url) => ({ url: rewriteHost(url, UPSTREAM_TILE_HOST, tileHost) }),
+            // Offline mode replaces the OpenFreeMap vector TileJSON with a local
+            // TileJSON whose tile template is served by Android from MBTiles.
+            // Style, sprite and glyph requests retain their normal handling.
+            transformRequest: (url) => ({
+                url: resolveMapRequestUrl(url, tileHost, offlineTilesEnabled, offlineTileJsonUrl),
+            }),
         });
         // Log the first rendered frame once, then detach: "render" fires on
         // every painted frame, so a persistent listener spews ~60 lines/sec
@@ -152,7 +179,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         liveMap.on("webglcontextrestored", () => log("webglcontextrestored"));
 
         const noTileWatchdog = createNoTileWatchdog({
-            tileHost,
+            tileHost: offlineTilesEnabled ? "https://appassets.androidplatform.net" : tileHost,
             ignoredSourceIds: NON_TILE_HOST_SOURCE_IDS,
             graceMs: LOAD_FATAL_GRACE_MS,
             styleLoaded: styleWatchdog.styleLoaded,
@@ -183,7 +210,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         function applyStyle(): void {
             liveMap.setStyle(state.currentStyleUrl, {
                 transformStyle: (_previous, next) =>
-                    injectFeatures(next, {
+                    injectFeatures(offlineTilesEnabled ? localizeStyleForOffline(next) : next, {
                         buildings: state.buildings,
                         terrain: state.terrain,
                         accent: state.accentColors,
@@ -287,7 +314,7 @@ export function init(reporter: PageReporter, pending: PendingBridgeCalls): void 
         // transformStyle injects (or omits) the matching layers/sources.
         window.setFeatures = (buildings, terrain, buildingColor) => {
             state.buildings = buildings;
-            state.terrain = terrain;
+            state.terrain = terrain && !offlineTilesEnabled;
             state.buildingColor = buildingColor || "";
             applyStyleWithFade();
         };

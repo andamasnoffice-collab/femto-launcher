@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -42,13 +43,20 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.webkit.WebViewAssetLoader
 import io.github.seijikohara.femto.BuildConfig
 import io.github.seijikohara.femto.data.display.MapBackend
+import io.github.seijikohara.femto.data.display.MapColorScheme
 import io.github.seijikohara.femto.data.display.MapStyleSetting
 import io.github.seijikohara.femto.data.map.MapRuntimeSignals
+import io.github.seijikohara.femto.data.map.offline.OfflineMbTilesPathHandler
+import io.github.seijikohara.femto.data.map.offline.OfflineRegionRepository
+import io.github.seijikohara.femto.data.map.offline.ShortbreadMbTilesReader
 import io.github.seijikohara.femto.data.routing.OnLinePoint
 import io.github.seijikohara.femto.data.routing.RoutePoint
 import io.github.seijikohara.femto.ui.theme.LocalFemtoDarkTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Live map in a WebView — the only path that renders a smooth, animated map
@@ -68,9 +76,10 @@ import kotlinx.coroutines.flow.first
  * eases or steps between sparse fixes); a chevron marks the self-location, filled
  * with the Material primary and laid on the tilted ground.
  *
- * There is NO auto-fallback: each page relies on the map library's built-in WebGL
- * context-loss handling (`webglcontextlost`/`webglcontextrestored`) and the host
- * keeps the chosen backend regardless. The WebView renders WebGL on the GPU
+ * There is no automatic backend switch: OSM may use a saved local MBTiles extract
+ * when the network is unavailable, but the selected map backend remains unchanged.
+ * Each page relies on the map library's built-in WebGL context-loss handling
+ * (`webglcontextlost`/`webglcontextrestored`). The WebView renders WebGL on the GPU
  * (hardware-accelerated); a device that cannot hold a WebGL context gets the static
  * notice below rather than a silent blank map.
  *
@@ -172,11 +181,6 @@ internal fun WebMapView(
             isDark,
             mapConfig.customStyleUrl,
         )
-    // The page reads its initial style URL from the bridge at load time, and a
-    // scheme change pushes into the live page instead of rebuilding the WebView —
-    // so the getter must see the current scheme, not the one captured when the
-    // bridge object was created.
-    val currentStyleUrl by rememberUpdatedState(styleUrl(styleRef))
 
     // Whether the launcher is on screen (the host lifecycle at STARTED or above).
     // The reloads and rebuilds below wait for it: a reload behind another app
@@ -212,6 +216,52 @@ internal fun WebMapView(
     val tileHosts =
         remember(pageKey.tileHostOverride) { mapTileHosts(pageKey.tileHostOverride, BuildConfig.MAP_TILE_HOST) }
 
+    // Observe saved-region changes as well as GPS movement, so a download completed while
+    // the vehicle is stationary becomes available without restarting the launcher.
+    val offlineRepository = remember(context) { OfflineRegionRepository.get(context) }
+    val offlineRegions by offlineRepository.state.collectAsState()
+    LaunchedEffect(offlineRepository) { offlineRepository.load() }
+    // Resolve the saved extract that contains the current GPS fix. The repository performs
+    // the disk lookup on IO; File equality keeps the reader stable between fixes in one region.
+    var offlineFile by remember { mutableStateOf<File?>(null) }
+    LaunchedEffect(location.latitude, location.longitude, offlineRegions.saved) {
+        offlineFile =
+            runCatching {
+                offlineRepository.activeMbTilesFile(location.longitude, location.latitude)
+            }.onFailure { Log.w(TAG, "Could not resolve offline map region", it) }.getOrNull()
+    }
+    var offlineReader by remember { mutableStateOf<ShortbreadMbTilesReader?>(null) }
+    LaunchedEffect(offlineFile, mapConfig.backend) {
+        offlineReader =
+            if (mapConfig.backend == MapBackend.OSM) {
+                offlineFile?.let { file ->
+                    withContext(Dispatchers.IO) {
+                        runCatching { ShortbreadMbTilesReader(file) }
+                            .onFailure { Log.w(TAG, "Could not open offline MBTiles file", it) }
+                            .getOrNull()
+                    }
+                }
+            } else {
+                null
+            }
+    }
+    DisposableEffect(offlineReader) {
+        val reader = offlineReader
+        onDispose { reader?.close() }
+    }
+
+    // A remote style document cannot be fetched during an outage. Use the
+    // bundled OpenMapTiles-compatible style with the local Shortbread MBTiles
+    // reader, while keeping VersaTiles as the selected online style.
+    val offlineTilesEnabled = !online && offlineReader != null && mapConfig.backend == MapBackend.OSM
+    val effectiveStyleRef =
+        if (offlineTilesEnabled) {
+            mapStyleRefFor(MapColorScheme.STANDARD, isDark)
+        } else {
+            styleRef
+        }
+    val currentStyleUrl by rememberUpdatedState(styleUrl(effectiveStyleRef))
+
     // Renderer-death containment state (see the KDoc): bumping the generation
     // rebuilds the WebView after the renderer process dies; once deaths repeat
     // inside the window the panel gives up and shows a static notice instead of
@@ -229,11 +279,11 @@ internal fun WebMapView(
     // once the launcher is on screen.
     var rendererRecoveryAsked by remember { mutableStateOf(false) }
 
-    // Connectivity-recovery reload. The map's data — the OSM tiles and their TileJSON,
-    // sprite, glyphs and hosted styles, or the Google Maps script — comes from the
-    // network, so a page opened without data cannot render and cannot recover on its
-    // own (a failed fetch is never repeated): both backends report a `fatal`, the OSM
-    // page once no tile has arrived within its grace. Bumping this generation tears
+    // Connectivity-change reload. OSM can use local vector tiles when a saved
+    // MBTiles extract covers the GPS fix; styles, sprites and glyphs may still
+    // require their configured resources. The Google Maps script remains online-only.
+    // A failed fetch is never repeated by MapLibre itself, so changing connectivity
+    // rebuilds the page and gives the selected source a fresh request. Bumping this generation tears
     // down and reloads the WebView — part of pageInstance, the key of the WebView
     // and pageReady remembers below, exactly like rendererGeneration, and a key
     // of the pageFatal remember — so the resources re-fetch and a fatal gets a
@@ -269,14 +319,12 @@ internal fun WebMapView(
     // otherwise the page keeps the host it loaded with and the rotation never
     // reaches the next one.
     val tileHostRotation = remember(tileHosts) { mutableIntStateOf(0) }
-    // An offline->online edge asks the reload effect for one reload, which
-    // waits while the launcher is hidden. A drop back offline withdraws it: a
-    // reload then would only fail.
+    // Either connectivity edge reloads the OSM page: online uses the configured
+    // tile host; offline uses the local MBTiles extract when one covers the GPS fix.
     var reconnectPending by remember { mutableStateOf(false) }
     val wasOnline = remember { booleanArrayOf(online) }
     LaunchedEffect(online) {
-        if (online && !wasOnline[0]) reconnectPending = true
-        if (!online) reconnectPending = false
+        if (online != wasOnline[0]) reconnectPending = true
         wasOnline[0] = online
     }
 
@@ -289,7 +337,8 @@ internal fun WebMapView(
     // reload it. The WebView below and pageReady both key on this one value, so
     // every rebuild — a backend switch, a corrected BYO credential, or a
     // renderer-death / connectivity-recovery generation bump — renews both.
-    val pageInstance = Triple(rendererGeneration, reloadGeneration, pageKey)
+    val pageInstance =
+        Triple(rendererGeneration, reloadGeneration, pageKey) to (offlineFile?.absolutePath to offlineReader)
     // Keyed on pageInstance like the WebView below so every rebuild resets
     // readiness to false; without that the stale `true` would let an effect fire
     // against a fresh page before its script has registered the bridge.
@@ -306,7 +355,9 @@ internal fun WebMapView(
     // too. reloadGeneration is a key too, so a connectivity-recovery reload or a
     // retry clears the fatal of a page opened without data (both backends report
     // one) and the rebuilt page gets a fresh init.
-    var pageFatal by remember(reloadGeneration, pageKey, customStyleUrl) { mutableStateOf<String?>(null) }
+    var pageFatal by remember(reloadGeneration, pageKey, customStyleUrl, offlineFile?.absolutePath, offlineReader) {
+        mutableStateOf<String?>(null)
+    }
     // Bridge callbacks arrive on a WebView-managed background thread; Compose
     // state writes must land on the main thread.
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -372,7 +423,7 @@ internal fun WebMapView(
                 // page a covered reconnect leaves on screen keeps the host it
                 // loaded with, so the rotation stays where that page left it.
                 if (step == LiveReloadStep.Reconnect) {
-                    Log.i(TAG, "LIVE map reload: back online")
+                    Log.i(TAG, "LIVE map reload: connectivity changed")
                     tileHostRotation.intValue = 0
                     reloadGeneration++
                 }
@@ -549,6 +600,7 @@ internal fun WebMapView(
                 WebViewAssetLoader
                     .Builder()
                     .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+                    .addPathHandler("/offline/", OfflineMbTilesPathHandler { offlineReader })
                     .build()
             createLiveMapWebView(
                 context = context,
@@ -587,6 +639,7 @@ internal fun WebMapView(
                     mapConfig = mapConfig,
                     googleDark = googleDark,
                     googleMapsBackend = googleMapsBackend,
+                    offlineTilesEnabled = offlineTilesEnabled,
                     mapPage = mapPage,
                     mainHandler = mainHandler,
                     // Run on the main thread, posted by the bridge. The

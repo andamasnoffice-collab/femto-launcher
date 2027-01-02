@@ -109,6 +109,7 @@ internal class LiveMapBridge(
     private val mapConfig: MapConfig,
     private val googleDark: Boolean,
     private val googleMapsBackend: Boolean,
+    private val offlineTilesEnabled: Boolean,
     private val mapPage: Long,
     private val mainHandler: Handler,
     private val reactions: Reactions,
@@ -153,6 +154,11 @@ internal class LiveMapBridge(
     // replace it with the bundled one the pushed scheme selects.
     @JavascriptInterface
     fun initialStyleUrl(): String = currentStyleUrl()
+
+    // True only when the host has a verified local MBTiles extract for the current GPS position
+    // and the validated network is unavailable.
+    @JavascriptInterface
+    fun offlineTilesEnabled(): Boolean = offlineTilesEnabled
 
     // Read synchronously by the googlemaps backend module before map initialisation
     // to authenticate the Maps JavaScript API instance. The key comes

@@ -1,5 +1,6 @@
 package io.github.seijikohara.femto.data.map.offline
 
+import android.net.Uri
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -24,6 +25,11 @@ internal interface OfflineRegionsPort {
     fun resume()
 
     fun cancel()
+
+    suspend fun importMbTiles(
+        uri: Uri,
+        displayName: String?,
+    ): Result<Unit>
 
     suspend fun delete(regionId: String)
 }

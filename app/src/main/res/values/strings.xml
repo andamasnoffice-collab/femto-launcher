@@ -552,6 +552,7 @@
     <string name="settings_group_map_scheme_dark">Dark scheme</string>
     <string name="settings_map_scheme_standard">Standard</string>
     <string name="settings_map_scheme_accent">Accent (app color)</string>
+    <string name="settings_map_scheme_versatiles" translatable="false">VersaTiles</string>
     <!-- Not translated: Positron, Bright, Liberty, Dark Matter, Dark and Fiord are the names the map styles are
          published under. -->
     <string name="settings_map_scheme_positron" translatable="false">Positron</string>

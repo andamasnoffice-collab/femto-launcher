@@ -1,5 +1,6 @@
 package io.github.seijikohara.femto.testfixtures
 
+import android.net.Uri
 import io.github.seijikohara.femto.data.map.offline.CatalogRegion
 import io.github.seijikohara.femto.data.map.offline.OfflineRegionsPort
 import io.github.seijikohara.femto.data.map.offline.OfflineRegionsState
@@ -85,6 +86,11 @@ internal class FakeOfflineRegionsPort(
     override fun cancel() {
         cancels++
     }
+
+    override suspend fun importMbTiles(
+        uri: Uri,
+        displayName: String?,
+    ): Result<Unit> = Result.success(Unit)
 
     override suspend fun delete(regionId: String) {
         deleted += regionId

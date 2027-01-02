@@ -203,6 +203,7 @@ class MapPageContractTest {
             mapConfig = MapConfig(backend = MapBackend.GOOGLEMAPS),
             googleDark = googleDark,
             googleMapsBackend = true,
+            offlineTilesEnabled = false,
             mapPage = 0L,
             mainHandler = Handler(Looper.getMainLooper()),
             reactions =

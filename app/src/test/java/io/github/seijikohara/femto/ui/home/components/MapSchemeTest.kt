@@ -1,5 +1,6 @@
 package io.github.seijikohara.femto.ui.home.components
 
+import io.github.seijikohara.femto.data.display.MapBackend
 import io.github.seijikohara.femto.data.display.MapColorScheme
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,24 @@ class MapSchemeTest {
             MapStyleRef.Bundled(STANDARD_DARK_STYLE_ASSET),
             mapStyleRefFor(MapColorScheme.STANDARD, isDark = true),
         )
+    }
+
+    @Test
+    fun `versatiles resolves to its hosted light and dark styles with native attribution`() {
+        assertEquals(
+            MapStyleRef.Hosted(VERSATILES_LIGHT_STYLE_URL),
+            mapStyleRefFor(MapColorScheme.VERSATILES, isDark = false),
+        )
+        assertEquals(
+            MapStyleRef.Hosted(VERSATILES_DARK_STYLE_URL),
+            mapStyleRefFor(MapColorScheme.VERSATILES, isDark = true),
+        )
+    }
+
+    @Test
+    fun `versatiles uses the style's own attribution control`() {
+        val style = mapStyleRefFor(MapColorScheme.VERSATILES, isDark = false)
+        assertEquals(false, showsNativeAttribution(MapBackend.OSM, style))
     }
 
     @Test

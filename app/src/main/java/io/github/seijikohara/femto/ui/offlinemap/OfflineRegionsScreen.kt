@@ -96,6 +96,22 @@ private fun RegionList(
     uiState.saved.forEach { region ->
         SavedRegionRow(region = region, onDelete = { onAction(OfflineRegionsAction.DeleteRegion(region.id)) })
     }
+    if (uiState.importing) {
+        Text(
+            text = "Importing MBTiles…",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = SettingRowHorizontalInset, vertical = SettingRowVerticalInset),
+        )
+    }
+    uiState.importMessage?.let { message ->
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = SettingRowHorizontalInset, vertical = SettingRowVerticalInset),
+        )
+    }
     // Only once the repository has read its directory, so an empty list never flashes before the saved regions.
     if (uiState.loaded && uiState.saved.isEmpty()) {
         SettingRow(title = stringResource(R.string.offline_regions_empty))

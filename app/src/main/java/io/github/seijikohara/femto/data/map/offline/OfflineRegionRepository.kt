@@ -1,6 +1,7 @@
 package io.github.seijikohara.femto.data.map.offline
 
 import android.content.Context
+import android.net.Uri
 import android.os.storage.StorageManager
 import android.util.Log
 import androidx.core.content.getSystemService
@@ -70,6 +71,7 @@ internal class OfflineRegionRepository internal constructor(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val importer: OfflineMbTilesImporter? = null,
 ) : OfflineRegionsPort {
     private val _state = MutableStateFlow(OfflineRegionsState())
     override val state: StateFlow<OfflineRegionsState> = _state.asStateFlow()
@@ -202,6 +204,49 @@ internal class OfflineRegionRepository internal constructor(
             }
         }
     }
+
+    /**
+     * Find a downloaded MBTiles file covering the supplied GPS position.
+     * The lookup runs on IO and is ordered with deletes/download commits.
+     */
+    suspend fun activeMbTilesFile(
+        longitude: Double,
+        latitude: Double,
+    ): File? {
+        load()
+        return lock.withLock {
+            withContext(ioDispatcher) { files.savedDataFileContaining(longitude, latitude) }
+        }
+    }
+
+    override suspend fun importMbTiles(
+        uri: Uri,
+        displayName: String?,
+    ): Result<Unit> =
+        runCatching {
+            load()
+            lock.withLock {
+                check(_state.value.download == null) { "Finish or cancel the current map download first" }
+                val source = requireNotNull(importer) { "MBTiles import is unavailable" }
+                val imported = withContext(ioDispatcher) { source.import(uri, displayName) }
+                try {
+                    val fit = withContext(ioDispatcher) { fitOf(limit().bytes, imported.sizeBytes) }
+                    check(fit is Fit.Fits) {
+                        when (fit) {
+                            is Fit.OverLimit -> "Imported map exceeds the configured storage limit"
+                            is Fit.NoSpace -> "Not enough free storage for this map"
+                            is Fit.Fits -> ""
+                        }
+                    }
+                    val saved = withContext(ioDispatcher) { files.registerImported(imported, clock()) }
+                    check(saved) { "Could not register imported map package" }
+                    publish { it }
+                } catch (failure: Throwable) {
+                    withContext(ioDispatcher) { imported.file.delete() }
+                    throw failure
+                }
+            }
+        }
 
     /** Remove a saved region's files; an id that is not saved changes nothing. */
     override suspend fun delete(regionId: String) {
@@ -461,6 +506,7 @@ internal class OfflineRegionRepository internal constructor(
                         ioDispatcher = Dispatchers.IO,
                     ),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                importer = OfflineMbTilesImporter(app.contentResolver, File(noBackupDir, ROOT_DIR + "/regions")),
             )
         }
 

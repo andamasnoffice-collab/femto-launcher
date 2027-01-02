@@ -15,6 +15,7 @@ import {
     clampMarkerPos,
     DEFAULT_TERRAIN_TILEJSON_URL,
     injectFeatures,
+    localizeStyleForOffline,
     MAX_MARKER_DROP,
     MAX_MARKER_RISE,
     markerDrop,
@@ -23,6 +24,7 @@ import {
     markerPadVertical,
     markerSpot,
     markerXFraction,
+    resolveMapRequestUrl,
     rewriteHost,
     roadClassOrNull,
     STYLE_BUILDING_COLOR_KEY,
@@ -112,6 +114,114 @@ function paintOf(style: StyleSpecification, id: string): Record<string, unknown>
     if (layer === undefined) throw new Error(`the style has no layer ${id}`);
     return layer.paint;
 }
+
+describe("localizeStyleForOffline", () => {
+    it("removes remote raster, sprite and glyph dependencies while keeping vector data", () => {
+        const style = baseStyle();
+        style.glyphs = "https://fonts.example.test/{fontstack}/{range}.pbf";
+        style.sprite = "https://sprites.example.test/sprite";
+        style.terrain = { source: "rasterdem", exaggeration: 1 };
+        style.layers.push({
+            id: "relief",
+            type: "raster",
+            source: "rasterdem",
+        });
+        const offline = localizeStyleForOffline(style);
+
+        expect(offline.glyphs).toBeUndefined();
+        expect(offline.sprite).toBeUndefined();
+        expect(offline.terrain).toBeUndefined();
+        expect(offline.sources.rasterdem).toBeUndefined();
+        expect(offline.sources.openmaptiles).toBeDefined();
+        expect(offline.layers.some((layer) => layer.id === "relief")).toBe(false);
+        expect(offline.layers.some((layer) => layer.id === "highway_minor")).toBe(true);
+    });
+
+    it("keeps text labels with local system fonts and drops sprite-only icon layers", () => {
+        const style = baseStyle();
+        style.layers.push({
+            id: "place-label",
+            type: "symbol",
+            source: "openmaptiles",
+            "source-layer": "place",
+            layout: {
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "icon-image": "place-icon",
+            },
+        });
+        style.layers.push({
+            id: "icon-only",
+            type: "symbol",
+            source: "openmaptiles",
+            "source-layer": "place",
+            layout: { "icon-image": "place-icon" },
+        });
+        const offline = localizeStyleForOffline(style);
+        const label = offline.layers.find((layer) => layer.id === "place-label");
+
+        expect(label?.type).toBe("symbol");
+        if (label?.type === "symbol") {
+            expect(label.layout?.["text-font"]).toEqual(["sans-serif"]);
+            expect(label.layout?.["icon-image"]).toBeUndefined();
+        }
+        expect(offline.layers.some((layer) => layer.id === "icon-only")).toBe(false);
+    });
+});
+
+describe("resolveMapRequestUrl", () => {
+    const localTileJson = "https://appassets.androidplatform.net/offline/tilejson.json";
+
+    it("routes the upstream vector TileJSON to the local MBTiles source offline", () => {
+        expect(
+            resolveMapRequestUrl(
+                `${UPSTREAM_TILE_HOST}/planet`,
+                UPSTREAM_TILE_HOST,
+                true,
+                localTileJson,
+            ),
+        ).toBe(localTileJson);
+    });
+
+    it("routes VersaTiles vector TileJSON to local MBTiles while offline", () => {
+        expect(
+            resolveMapRequestUrl(
+                "https://tiles.versatiles.org/tiles/osm-vector/tiles.json",
+                UPSTREAM_TILE_HOST,
+                true,
+                localTileJson,
+            ),
+        ).toBe(localTileJson);
+    });
+
+    it("keeps styles, sprites and glyphs separate from vector tile routing", () => {
+        for (const suffix of [
+            "/styles/positron",
+            "/styles/positron/sprite",
+            "/fonts/Open Sans/0-255.pbf",
+        ]) {
+            expect(
+                resolveMapRequestUrl(
+                    `${UPSTREAM_TILE_HOST}${suffix}`,
+                    UPSTREAM_TILE_HOST,
+                    true,
+                    localTileJson,
+                ),
+            ).toBe(`${UPSTREAM_TILE_HOST}${suffix}`);
+        }
+    });
+
+    it("keeps configured online tile-host rewriting when online", () => {
+        expect(
+            resolveMapRequestUrl(
+                `${UPSTREAM_TILE_HOST}/planet`,
+                "https://tiles.example.test",
+                false,
+                localTileJson,
+            ),
+        ).toBe("https://tiles.example.test/planet");
+    });
+});
 
 describe("vectorSourceId", () => {
     it("returns the first vector source id", () => {
@@ -572,7 +682,7 @@ describe("markerPadLeft", () => {
 });
 
 describe("markerSpot", () => {
-    it("shifts the marker to the middle of the strip beside the cards and drops it per markerPos", () => {
+    it("shifts the marker around cards and drops it", () => {
         const layout = { markerPos: 70, bottomSafe: 0.1, rightSafe: 0.428, leftSafe: 0 };
         expect(markerSpot(layout)).toEqual({
             x: -markerXFraction(0.428),

@@ -109,6 +109,49 @@ internal class OfflineRegionFiles(
     fun savedRegions(): List<SavedRegionRecord> =
         recordFiles().mapNotNull { it.storedRecord(SavedRegionRecord.serializer()).recordOrNull() }
 
+    /**
+     * The saved MBTiles extract whose MultiPolygon contains the current position.
+     * Rings are packed longitude/latitude pairs; even-odd containment handles holes and separate islands.
+     */
+    fun savedDataFileContaining(
+        longitude: Double,
+        latitude: Double,
+    ): File? {
+        if (!longitude.isFinite() || !latitude.isFinite()) return null
+        return savedRegions()
+            .asSequence()
+            .filter { record -> record.polygon.count { it.containsPoint(longitude, latitude) } % 2 == 1 }
+            // Prefer the smallest covering extract when both a parent and a sub-region are saved.
+            .sortedWith(compareBy<SavedRegionRecord> { it.sizeBytes }.thenBy { it.id })
+            .map { dataFile(it.id) }
+            .firstOrNull { it.isFile && it.length() > 0L }
+    }
+
+    fun registerImported(
+        imported: ImportedMbTiles,
+        savedAtEpochMs: Long,
+    ): Boolean {
+        if (!imported.file.isFile || imported.file.length() != imported.sizeBytes ||
+            imported.sizeBytes <= 0L
+        ) {
+            return false
+        }
+        val record = SavedRegionRecord(
+            id = imported.id,
+            name = imported.name,
+            url = "imported://local",
+            sizeBytes = imported.sizeBytes,
+            etag = null,
+            lastModifiedEpochMs = null,
+            savedAtEpochMs = savedAtEpochMs,
+            polygon = imported.polygon,
+        )
+        return writeAtomically(
+            recordFile(imported.id),
+            RecordJson.encodeToString(SavedRegionRecord.serializer(), record),
+        )
+    }
+
     fun pendingOrNull(): PendingDownloadRecord? =
         pendingFile.storedRecord(PendingDownloadRecord.serializer()).recordOrNull()
 
@@ -285,3 +328,28 @@ private fun <T> storedRecordOf(
 
 private fun JsonElement.recordVersionOrNull(): Int? =
     ((this as? JsonObject)?.get("version") as? JsonPrimitive)?.intOrNull
+
+/** Ray-casting test for one packed ring of [longitude, latitude] pairs. */
+private fun List<Double>.containsPoint(
+    longitude: Double,
+    latitude: Double,
+): Boolean {
+    if (size < 6 || size % 2 != 0) return false
+    var inside = false
+    var previous = size - 2
+    var current = 0
+    while (current < size) {
+        val currentLon = this[current]
+        val currentLat = this[current + 1]
+        val previousLon = this[previous]
+        val previousLat = this[previous + 1]
+        if ((currentLat > latitude) != (previousLat > latitude)) {
+            val crossingLon = (previousLon - currentLon) * (latitude - currentLat) /
+                (previousLat - currentLat) + currentLon
+            if (longitude < crossingLon) inside = !inside
+        }
+        previous = current
+        current += 2
+    }
+    return inside
+}
