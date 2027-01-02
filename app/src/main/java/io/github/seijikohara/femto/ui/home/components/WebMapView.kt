@@ -152,10 +152,7 @@ internal fun WebMapView(
 ) {
     val context = LocalContext.current
     val onlineState = rememberUpdatedState(online)
-    val offlineMapCache = remember(context) { MapOfflineCache(context) }
-    DisposableEffect(offlineMapCache) {
-        onDispose { offlineMapCache.close() }
-    }
+    val offlineMapCache = remember(context) { MapOfflineCache.get(context) }
     // The bridge object below is registered once per WebView instance and would
     // otherwise capture the first composition's lambdas forever.
     val currentOnFollowChange by rememberUpdatedState(onFollowChange)
