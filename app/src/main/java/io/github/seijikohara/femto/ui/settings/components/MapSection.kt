@@ -313,7 +313,11 @@ internal fun MapSection(
         )
     }
     if (showOfflineMapDialog) {
-        MapOfflineDialog(styleUrls = offlineStyleUrls, onDismiss = { showOfflineMapDialog = false })
+        MapOfflineDialog(
+            styleUrls = offlineStyleUrls,
+            tileHost = uiState.mapTileHost.ifBlank { BuildConfig.MAP_TILE_HOST }.trimEnd('/'),
+            onDismiss = { showOfflineMapDialog = false },
+        )
     }
     if (showTileHostDialog) {
         HttpsUrlDialog(
