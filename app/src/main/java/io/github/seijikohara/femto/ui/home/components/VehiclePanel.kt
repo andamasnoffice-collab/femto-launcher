@@ -21,6 +21,8 @@ import io.github.seijikohara.femto.data.vehicle.MaintenanceCondition
 import io.github.seijikohara.femto.data.vehicle.MaintenanceItem
 import io.github.seijikohara.femto.data.vehicle.MaintenanceRecord
 import java.util.UUID
+import java.time.LocalDate
+import java.time.ZoneId
 import io.github.seijikohara.femto.data.vehicle.maintenanceStatus
 import io.github.seijikohara.femto.data.vehicle.VehicleRecords
 
@@ -41,6 +43,7 @@ internal fun VehiclePanel(
     var note by remember { mutableStateOf("") }
     var serviceOdometer by remember(records.currentOdometerKm) { mutableStateOf(records.currentOdometerKm?.toString().orEmpty()) }
     var dueOdometer by remember { mutableStateOf("") }
+    var dueDate by remember { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf(MaintenanceItem.PERIODIC_SERVICE) }
     Surface(
         modifier = modifier,
@@ -86,12 +89,15 @@ internal fun VehiclePanel(
             }
             BasicTextField(value = serviceOdometer, onValueChange = { serviceOdometer = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (serviceOdometer.isEmpty()) Text("Odometer saat servis (km)") ; inner() })
             BasicTextField(value = dueOdometer, onValueChange = { dueOdometer = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (dueOdometer.isEmpty()) Text("Odometer jatuh tempo (opsional)") ; inner() })
+            BasicTextField(value = dueDate, onValueChange = { dueDate = it }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (dueDate.isEmpty()) Text("Tanggal jatuh tempo YYYY-MM-DD (opsional)") ; inner() })
             Button(onClick = {
                 val servicedKm = serviceOdometer.toLongOrNull()
                 val dueKm = dueOdometer.toLongOrNull()
-                if (servicedKm != null && (dueKm == null || dueKm >= servicedKm)) {
-                    onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, System.currentTimeMillis(), servicedKm, dueKm, null, note))
+                val dueAt = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull() }
+                if (servicedKm != null && (dueKm == null || dueKm >= servicedKm) && (dueDate.isBlank() || dueAt != null)) {
+                    onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, System.currentTimeMillis(), servicedKm, dueKm, dueAt, note))
                     dueOdometer = ""
+                    dueDate = ""
                 }
             }, enabled = serviceOdometer.isNotBlank()) { Text("Simpan servis") }
             val now = System.currentTimeMillis()
