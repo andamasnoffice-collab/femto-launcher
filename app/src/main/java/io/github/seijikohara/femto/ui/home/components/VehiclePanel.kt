@@ -104,17 +104,22 @@ internal fun VehiclePanel(
             BasicTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true)
             Text("Tambah catatan servis", style = MaterialTheme.typography.titleSmall)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(MaintenanceItem.PERIODIC_SERVICE, MaintenanceItem.ENGINE_OIL).forEach { item ->
-                        Button(modifier = Modifier.weight(1f), onClick = { selectedItem = item }) {
-                            Text((if (selectedItem == item) "• " else "") + if (item == MaintenanceItem.PERIODIC_SERVICE) "Servis" else "Oli mesin")
-                        }
-                    }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(MaintenanceItem.TRANSMISSION_OIL, MaintenanceItem.AIR_CONDITIONING).forEach { item ->
-                        Button(modifier = Modifier.weight(1f), onClick = { selectedItem = item }) {
-                            Text((if (selectedItem == item) "• " else "") + if (item == MaintenanceItem.TRANSMISSION_OIL) "Oli matic" else "AC")
+                val maintenanceChoices = listOf(
+                    MaintenanceItem.PERIODIC_SERVICE to "Servis",
+                    MaintenanceItem.ENGINE_OIL to "Oli mesin",
+                    MaintenanceItem.TRANSMISSION_OIL to "Oli matic",
+                    MaintenanceItem.AIR_CONDITIONING to "AC",
+                    MaintenanceItem.BRAKE_FLUID to "Minyak rem",
+                    MaintenanceItem.COOLANT to "Coolant",
+                    MaintenanceItem.AIR_FILTER to "Filter udara",
+                    MaintenanceItem.SPARK_PLUGS to "Busi",
+                )
+                maintenanceChoices.chunked(2).forEach { choices ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        choices.forEach { (item, label) ->
+                            Button(modifier = Modifier.weight(1f), onClick = { selectedItem = item }) {
+                                Text((if (selectedItem == item) "• " else "") + label)
+                            }
                         }
                     }
                 }
@@ -153,6 +158,10 @@ internal fun VehiclePanel(
                     MaintenanceItem.ENGINE_OIL -> "Oli mesin"
                     MaintenanceItem.TRANSMISSION_OIL -> "Oli matic"
                     MaintenanceItem.AIR_CONDITIONING -> "AC"
+                    MaintenanceItem.BRAKE_FLUID -> "Minyak rem"
+                    MaintenanceItem.COOLANT -> "Coolant"
+                    MaintenanceItem.AIR_FILTER -> "Filter udara"
+                    MaintenanceItem.SPARK_PLUGS -> "Busi"
                 }
                 val state = when (status.condition) {
                     MaintenanceCondition.UNKNOWN -> "Belum ada riwayat"
@@ -220,4 +229,8 @@ private fun defaultIntervalKm(item: MaintenanceItem): Long = when (item) {
     MaintenanceItem.ENGINE_OIL -> 5_000L
     MaintenanceItem.TRANSMISSION_OIL -> 40_000L
     MaintenanceItem.AIR_CONDITIONING -> 10_000L
+    MaintenanceItem.BRAKE_FLUID -> 40_000L
+    MaintenanceItem.COOLANT -> 40_000L
+    MaintenanceItem.AIR_FILTER -> 20_000L
+    MaintenanceItem.SPARK_PLUGS -> 100_000L
 }
