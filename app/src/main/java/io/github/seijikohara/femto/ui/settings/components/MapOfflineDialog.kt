@@ -23,10 +23,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.seijikohara.femto.ui.home.components.MapOfflineCache
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -154,6 +155,8 @@ internal fun MapOfflineDialog(onDismiss: () -> Unit) {
                                         status = "Downloaded ${result.downloaded} of ${result.total} tiles; ${result.failed} failed."
                                     } catch (error: IllegalArgumentException) {
                                         status = error.message ?: "Invalid download area."
+                                    } catch (error: CancellationException) {
+                                        throw error
                                     } catch (error: Exception) {
                                         status = error.message ?: "Map download failed."
                                     } finally {
