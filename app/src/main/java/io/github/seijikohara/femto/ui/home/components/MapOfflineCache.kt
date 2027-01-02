@@ -56,8 +56,12 @@ internal class MapOfflineCache private constructor(context: Context) {
             .build()
 
     /** Intercept only the official VersaTiles origin; custom style URLs stay untouched. */
-    fun intercept(url: String, offlineOnly: Boolean): WebResourceResponse? {
-        if (!isVersaTilesUrl(url)) return null
+    fun intercept(
+        url: String,
+        offlineOnly: Boolean,
+        tileHost: String = VERSATILES_ORIGIN,
+    ): WebResourceResponse? {
+        if (!isTileHostUrl(url, tileHost)) return null
         val request =
             Request.Builder()
                 .url(url)
@@ -80,7 +84,7 @@ internal class MapOfflineCache private constructor(context: Context) {
                 val reason = response.message.ifBlank { "Map resource unavailable" }
                 response.close()
                 if (!offlineOnly && code >= 500) {
-                    intercept(url, offlineOnly = true)
+                    intercept(url, offlineOnly = true, tileHost = tileHost)
                 } else {
                     WebResourceResponse("text/plain", "UTF-8", code, reason, emptyMap(), null)
                 }
@@ -108,6 +112,7 @@ internal class MapOfflineCache private constructor(context: Context) {
         minZoom: Int,
         maxZoom: Int,
         styleUrls: List<String> = emptyList(),
+        tileHost: String = VERSATILES_ORIGIN,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
     ): DownloadResult = withContext(Dispatchers.IO) {
         require(latitude in -85.0..85.0) { "Latitude must be between -85 and 85 degrees." }
@@ -117,11 +122,13 @@ internal class MapOfflineCache private constructor(context: Context) {
         require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
 
         val tileSources =
-            styleUrls.filter(::isVersaTilesUrl).distinct().flatMap { styleUrl ->
+            styleUrls.map { rewriteOrigin(it, tileHost) }.filter { isTileHostUrl(it, tileHost) }.distinct().flatMap { styleUrl ->
                 coroutineContext.ensureActive()
-                cacheStyleResources(styleUrl)
+                cacheStyleResources(styleUrl, tileHost)
             }.distinctBy { it.template }
-        val sources = tileSources.ifEmpty { listOf(TileSource("$VERSATILES_ORIGIN/tiles/osm-vector/{z}/{x}/{y}", MAX_DOWNLOAD_ZOOM)) }
+        val sources = tileSources.ifEmpty {
+            listOf(TileSource("${tileHost.trimEnd('/')}/tiles/osm-vector/{z}/{x}/{y}", MAX_DOWNLOAD_ZOOM))
+        }
         val tileUrls =
             sources.flatMap { source ->
                 (minZoom..minOf(maxZoom, source.maxZoom)).flatMap { zoom ->
@@ -163,11 +170,11 @@ internal class MapOfflineCache private constructor(context: Context) {
         DownloadResult(total = tiles.size, downloaded = downloaded, failed = failed)
     }
 
-    private fun cacheStyleResources(styleUrl: String): List<TileSource> {
+    private fun cacheStyleResources(styleUrl: String, tileHost: String): List<TileSource> {
         val styleText = fetchText(styleUrl) ?: return emptyList()
         val style = runCatching { JSONObject(styleText) }.getOrNull() ?: return emptyList()
 
-        style.optString("sprite").takeIf(::isVersaTilesUrl)?.let { sprite ->
+        style.optString("sprite").let { rewriteOrigin(it, tileHost) }.takeIf { isTileHostUrl(it, tileHost) }?.let { sprite ->
             listOf(".json", ".png", "@2x.json", "@2x.png").forEach { suffix -> cacheResource(sprite + suffix) }
         }
 
@@ -177,16 +184,16 @@ internal class MapOfflineCache private constructor(context: Context) {
             val names = sources.keys()
             while (names.hasNext()) {
                 val source = sources.optJSONObject(names.next()) ?: continue
-                val sourceUrl = source.optString("url")
-                val tileJson = if (isVersaTilesUrl(sourceUrl)) fetchText(sourceUrl) else null
+                val sourceUrl = rewriteOrigin(source.optString("url"), tileHost)
+                val tileJson = if (isTileHostUrl(sourceUrl, tileHost)) fetchText(sourceUrl) else null
                 val tileJsonObject = tileJson?.let { runCatching { JSONObject(it) }.getOrNull() }
                 val tileArray = tileJsonObject?.optJSONArray("tiles") ?: source.optJSONArray("tiles")
                 val maxZoom = tileJsonObject?.optInt("maxzoom", MAX_DOWNLOAD_ZOOM) ?: source.optInt("maxzoom", MAX_DOWNLOAD_ZOOM)
                 if (tileArray != null) {
                     for (index in 0 until tileArray.length()) {
-                        val rawTemplate = tileArray.optString(index)
-                        val template = resolveTileTemplate(rawTemplate, sourceUrl)
-                        if (isVersaTilesUrl(template) && template.contains("{z}") && template.contains("{x}") && template.contains("{y}")) {
+                        val rawTemplate = rewriteOrigin(tileArray.optString(index), tileHost)
+                        val template = resolveTileTemplate(rawTemplate, sourceUrl, tileHost)
+                        if (isTileHostUrl(template, tileHost) && template.contains("{z}") && template.contains("{x}") && template.contains("{y}")) {
                             tileSources += TileSource(template, maxZoom.coerceIn(MIN_DOWNLOAD_ZOOM, MAX_DOWNLOAD_ZOOM))
                         }
                     }
@@ -194,8 +201,8 @@ internal class MapOfflineCache private constructor(context: Context) {
             }
         }
 
-        val glyphTemplate = style.optString("glyphs")
-        if (isVersaTilesUrl(glyphTemplate)) {
+        val glyphTemplate = rewriteOrigin(style.optString("glyphs"), tileHost)
+        if (isTileHostUrl(glyphTemplate, tileHost)) {
             val fonts = linkedSetOf<String>()
             val layers = style.optJSONArray("layers")
             if (layers != null) {
@@ -224,10 +231,10 @@ internal class MapOfflineCache private constructor(context: Context) {
         return tileSources
     }
 
-    private fun resolveTileTemplate(template: String, sourceUrl: String): String =
+    private fun resolveTileTemplate(template: String, sourceUrl: String, tileHost: String): String =
         when {
             template.startsWith("https://") -> template
-            template.startsWith("/") -> VERSATILES_ORIGIN + template
+            template.startsWith("/") -> tileHost.trimEnd('/') + template
             sourceUrl.isNotBlank() -> sourceUrl.substringBeforeLast("/") + "/" + template
             else -> template,
         }
@@ -282,8 +289,21 @@ internal class MapOfflineCache private constructor(context: Context) {
         const val MAX_DOWNLOAD_ZOOM = 14
         const val MAX_REGION_TILES = 5000
 
-        private fun isVersaTilesUrl(url: String): Boolean =
-            runCatching { Uri.parse(url).let { it.scheme == "https" && it.host == "tiles.versatiles.org" } }.getOrDefault(false)
+        private fun isTileHostUrl(url: String, tileHost: String): Boolean =
+            runCatching {
+                val requested = Uri.parse(url)
+                val configured = Uri.parse(tileHost)
+                requested.scheme == "https" &&
+                    requested.host == configured.host &&
+                    requested.port == configured.port
+            }.getOrDefault(false)
+
+        private fun rewriteOrigin(url: String, tileHost: String): String =
+            if (url.startsWith("$VERSATILES_ORIGIN/")) {
+                tileHost.trimEnd('/') + url.removePrefix(VERSATILES_ORIGIN)
+            } else {
+                url
+            }
         private const val CACHE_DIRECTORY = "versatiles-offline-cache"
         private const val MAX_CACHE_BYTES = 512L * 1024L * 1024L
         private const val EARTH_RADIUS_KM = 6371.0088
