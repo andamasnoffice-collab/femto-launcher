@@ -83,10 +83,11 @@ internal class TripTrackingService : Service() {
             )
             collectTripMetrics()
         }
-        // Do not let the OS resurrect a killed service in the background: that
-        // would attempt a foreground-service start from the background and throw.
-        // MainActivity restarts tracking on the next foreground instead.
-        return START_NOT_STICKY
+        // Ask Android to recreate this already-promoted foreground service if
+        // the process is reclaimed. A sticky restart is not a guarantee against
+        // OEM power-management policies, but it preserves tracking across ordinary
+        // process reclamation without requiring a new background FGS start.
+        return START_STICKY
     }
 
     override fun onDestroy() {
