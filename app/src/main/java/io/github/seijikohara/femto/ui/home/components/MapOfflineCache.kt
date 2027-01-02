@@ -79,13 +79,21 @@ internal class MapOfflineCache private constructor(context: Context) {
                 val code = response.code
                 val reason = response.message.ifBlank { "Map resource unavailable" }
                 response.close()
-                WebResourceResponse("text/plain", "UTF-8", code, reason, emptyMap(), null)
+                if (!offlineOnly && code >= 500) {
+                    intercept(url, offlineOnly = true)
+                } else {
+                    WebResourceResponse("text/plain", "UTF-8", code, reason, emptyMap(), null)
+                }
             } else {
                 val mime = body.contentType()?.let { "${it.type}/${it.subtype}" } ?: "application/octet-stream"
                 WebResourceResponse(mime, body.contentType()?.charset()?.name() ?: "UTF-8", body.byteStream())
             }
         } catch (_: IOException) {
-            WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", emptyMap(), null)
+            if (!offlineOnly) {
+                intercept(url, offlineOnly = true)
+            } else {
+                WebResourceResponse("text/plain", "UTF-8", 504, "Offline map resource unavailable", emptyMap(), null)
+            }
         }
     }
 
@@ -139,7 +147,7 @@ internal class MapOfflineCache private constructor(context: Context) {
                 failed++
             }
             completed++
-            onProgress(completed, tiles.size)
+            withContext(Dispatchers.Main.immediate) { onProgress(completed, tiles.size) }
         }
         DownloadResult(total = tiles.size, downloaded = downloaded, failed = failed)
     }
