@@ -50,6 +50,7 @@ internal fun VehiclePanel(
     }
     var note by remember { mutableStateOf("") }
     var serviceOdometer by remember(records.currentOdometerKm) { mutableStateOf(records.currentOdometerKm?.toString().orEmpty()) }
+    var intervalKm by remember(selectedItem) { mutableStateOf(defaultIntervalKm(selectedItem).toString()) }
     var dueOdometer by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf(MaintenanceItem.PERIODIC_SERVICE) }
@@ -120,18 +121,21 @@ internal fun VehiclePanel(
                 }
             }
             BasicTextField(value = serviceOdometer, onValueChange = { serviceOdometer = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (serviceOdometer.isEmpty()) Text("Odometer saat servis (km)") ; inner() })
-            BasicTextField(value = dueOdometer, onValueChange = { dueOdometer = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (dueOdometer.isEmpty()) Text("Odometer jatuh tempo (opsional)") ; inner() })
+            Text("Interval penggantian / pemeriksaan (km)", style = MaterialTheme.typography.labelSmall)
+            BasicTextField(value = intervalKm, onValueChange = { intervalKm = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (intervalKm.isEmpty()) Text("Contoh: 5.000 km") ; inner() })
+            Text("Jatuh tempo dihitung otomatis dari odometer saat servis. Interval dapat diubah sesuai buku manual dan kondisi kendaraan.", style = MaterialTheme.typography.bodySmall)
             BasicTextField(value = dueDate, onValueChange = { dueDate = it }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true, decorationBox = { inner -> if (dueDate.isEmpty()) Text("Tanggal jatuh tempo YYYY-MM-DD (opsional)") ; inner() })
             Button(onClick = {
                 val servicedKm = serviceOdometer.toLongOrNull()
-                val dueKm = dueOdometer.toLongOrNull()
+                val interval = intervalKm.toLongOrNull()
+                val dueKm = interval?.takeIf { it > 0L }?.let { servicedKm?.plus(it) }
                 val dueAt = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull() }
-                if (servicedKm != null && (dueKm == null || dueKm >= servicedKm) && (dueDate.isBlank() || dueAt != null)) {
+                if (servicedKm != null && interval != null && interval > 0L && dueKm != null && (dueDate.isBlank() || dueAt != null)) {
                     onAddMaintenance(MaintenanceRecord(UUID.randomUUID().toString(), selectedItem, System.currentTimeMillis(), servicedKm, dueKm, dueAt, note))
                     dueOdometer = ""
                     dueDate = ""
                 }
-            }, enabled = serviceOdometer.isNotBlank()) { Text("Simpan servis") }
+            }, enabled = serviceOdometer.isNotBlank() && intervalKm.toLongOrNull()?.let { it > 0L } == true) { Text("Simpan servis") }
             val now = System.currentTimeMillis()
             MaintenanceItem.entries.forEach { item ->
                 val status = maintenanceStatus(item, records.maintenance, records.currentOdometerKm, now)
@@ -196,4 +200,12 @@ internal fun VehiclePanel(
             }
         }
     }
+}
+
+
+private fun defaultIntervalKm(item: MaintenanceItem): Long = when (item) {
+    MaintenanceItem.PERIODIC_SERVICE -> 10_000L
+    MaintenanceItem.ENGINE_OIL -> 5_000L
+    MaintenanceItem.TRANSMISSION_OIL -> 40_000L
+    MaintenanceItem.AIR_CONDITIONING -> 10_000L
 }
