@@ -9,11 +9,11 @@ class MapSchemeTest {
     @Test
     fun `adaptive schemes resolve to VersaTiles light and dark style documents`() {
         assertEquals(
-            MapStyleRef.Hosted(VERSATILES_STYLE_BASE + "colorful/style.json"),
+            MapStyleRef.Accent(VERSATILES_STYLE_BASE + "colorful/style.json"),
             mapStyleRefFor(MapColorScheme.ACCENT, isDark = false),
         )
         assertEquals(
-            MapStyleRef.Hosted(VERSATILES_STYLE_BASE + "colorful-dark/style.json"),
+            MapStyleRef.Accent(VERSATILES_STYLE_BASE + "colorful-dark/style.json"),
             mapStyleRefFor(MapColorScheme.ACCENT, isDark = true),
         )
     }
