@@ -143,23 +143,23 @@ internal class MapOfflineCache private constructor(
                     .filter { isTileHostUrl(it, tileHost) }
                     .distinct()
                     .flatMap { styleUrl ->
-                    coroutineContext.ensureActive()
-                    cacheStyleResources(styleUrl, tileHost)
-                }.distinctBy { it.template }
+                        coroutineContext.ensureActive()
+                        cacheStyleResources(styleUrl, tileHost)
+                    }.distinctBy { it.template }
             val sources = tileSources.ifEmpty {
                 listOf(TileSource("${tileHost.trimEnd('/')}/tiles/osm-vector/{z}/{x}/{y}", MAX_DOWNLOAD_ZOOM))
             }
             val tileUrls =
                 sources
                     .flatMap { source ->
-                    (minZoom..minOf(maxZoom, source.maxZoom)).flatMap { zoom ->
-                        tilesInCircle(latitude, longitude, radiusKm, zoom).map { tile ->
-                            source.template
-                                .replace("{z}", tile.z.toString())
-                                .replace("{x}", tile.x.toString())
-                                .replace("{y}", tile.y.toString())
+                        (minZoom..minOf(maxZoom, source.maxZoom)).flatMap { zoom ->
+                            tilesInCircle(latitude, longitude, radiusKm, zoom).map { tile ->
+                                source.template
+                                    .replace("{z}", tile.z.toString())
+                                    .replace("{x}", tile.x.toString())
+                                    .replace("{y}", tile.y.toString())
+                            }
                         }
-                    }
                     }.distinct()
             require(tileUrls.size <= MAX_REGION_TILES) {
                 "This area needs ${tileUrls.size} tiles across the selected map sources. " +
@@ -172,7 +172,11 @@ internal class MapOfflineCache private constructor(
             tileUrls.forEach { url ->
                 coroutineContext.ensureActive()
                 try {
-                    val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+                    val request = Request
+                        .Builder()
+                        .url(url)
+                        .cacheControl(CacheControl.FORCE_NETWORK)
+                        .build()
                     client.newCall(request).execute().use { response ->
                         val body = response.body
                         if (response.isSuccessful && body != null) {
@@ -375,6 +379,7 @@ internal class MapOfflineCache private constructor(
             } else {
                 url
             }
+
         private const val CACHE_DIRECTORY = "versatiles-offline-cache"
         private const val MAX_CACHE_BYTES = 512L * 1024L * 1024L
         private const val EARTH_RADIUS_KM = 6371.0088
