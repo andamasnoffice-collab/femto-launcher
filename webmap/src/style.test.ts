@@ -136,6 +136,24 @@ describe("injectFeatures: 3D buildings", () => {
         expect(paint?.["fill-extrusion-opacity"]).toBe(BUILDING_EXTRUSION_OPACITY);
     });
 
+    it("uses VersaTiles Shortbread buildings and height properties", () => {
+        const style: StyleSpecification = {
+            version: 8,
+            sources: { versatiles: { type: "vector", url: "https://tiles.versatiles.org/tiles/osm-vector/tiles.json" } },
+            layers: [
+                { id: "buildings-fill", type: "fill", source: "versatiles", "source-layer": "buildings" },
+                { id: "labels", type: "symbol", source: "versatiles", "source-layer": "places" },
+            ],
+        };
+        const out = injectFeatures(style, BUILDINGS);
+        const layer = out.layers.find((item) => item.id === "femto-3d-buildings");
+        expect(layer).toBeDefined();
+        expect(layer && "source-layer" in layer ? layer["source-layer"] : undefined).toBe("buildings");
+        const paint = paintOf(out, "femto-3d-buildings");
+        expect(paint?.["fill-extrusion-height"]).toContainEqual(["get", "height"]);
+        expect(paint?.["fill-extrusion-base"]).toContainEqual(["get", "min_height"]);
+    });
+
     it("does not inject without a vector source", () => {
         const style = baseStyle();
         style.sources = {};
@@ -200,6 +218,10 @@ describe("injectFeatures: terrain", () => {
 });
 
 describe("rewriteHost", () => {
+    it("uses the VersaTiles origin as its upstream host", () => {
+        expect(UPSTREAM_TILE_HOST).toBe("https://tiles.versatiles.org");
+    });
+
     it("re-points a URL under the upstream origin at the configured host", () => {
         expect(
             rewriteHost(
