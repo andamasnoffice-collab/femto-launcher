@@ -230,7 +230,7 @@ export function injectFeatures(
                 ACCENT_LAND.includes(sourceLayer)
             )
                 setPaint(l, "fill-color", accent.land);
-            else if (l.type === "fill" && sourceLayer === "building")
+            else if (l.type === "fill" && (sourceLayer === "building" || sourceLayer === "buildings"))
                 setPaint(l, "fill-color", accent.building);
             else if (roadClass === "casing") setPaint(l, "line-color", accent.roadCasing);
             else if (roadClass === "minor") setPaint(l, "line-color", accent.roadMinor);
