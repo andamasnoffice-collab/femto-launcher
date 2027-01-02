@@ -50,6 +50,7 @@ import io.github.seijikohara.femto.data.weather.MetNorwayApi
 import io.github.seijikohara.femto.data.weather.WeatherRepository
 import io.github.seijikohara.femto.data.weather.WeatherSnapshot
 import io.github.seijikohara.femto.data.vehicle.VehicleRecords
+import io.github.seijikohara.femto.data.vehicle.VehicleRecordsStore
 import io.github.seijikohara.femto.data.vehicle.DataStoreVehicleRecordsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -107,6 +108,7 @@ internal class HomeViewModel(
     private val spectrumEnabledFlow: Flow<Boolean> = flowOf(false),
     private val spectrumBandsFor: (Flow<Boolean>) -> Flow<FloatArray?> = { flowOf(null) },
     private val vehicleRecordsFlow: Flow<VehicleRecords> = flowOf(VehicleRecords.Empty),
+    private val vehicleRecordsStore: VehicleRecordsStore? = null,
 ) : ViewModel() {
     // The builds the update prompt has been answered about in this process. The
     // prompt closes on the answer itself, not on the store's write: a slow disk
@@ -363,6 +365,26 @@ internal class HomeViewModel(
                 resetTrip()
             }
 
+            is HomeAction.SetOdometer -> {
+                if (action.valueKm >= 0L) {
+                    vehicleRecordsStore?.let { store ->
+                        viewModelScope.launch {
+                            runCatching { store.setOdometer(action.valueKm, action.note) }
+                                .onFailure { Log.e(TAG, "Unable to save odometer", it) }
+                        }
+                    }
+                }
+            }
+
+            is HomeAction.AddMaintenance -> {
+                vehicleRecordsStore?.let { store ->
+                    viewModelScope.launch {
+                        runCatching { store.addMaintenance(action.record) }
+                            .onFailure { Log.e(TAG, "Unable to save maintenance record", it) }
+                    }
+                }
+            }
+
             is HomeAction.MoveDockNav -> {
                 mutableEvents.tryEmit(HomeEvent.MoveDockNav(action.id, action.direction))
             }
@@ -525,6 +547,7 @@ internal class HomeViewModelFactory(
                     .distinctUntilChanged(),
             spectrumBandsFor = audioSpectrum::bandsFlow,
             vehicleRecordsFlow = vehicleRecords.records,
+            vehicleRecordsStore = vehicleRecords,
         ) as T
     }
 }
