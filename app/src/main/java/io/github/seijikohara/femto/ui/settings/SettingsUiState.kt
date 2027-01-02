@@ -79,6 +79,7 @@ internal data class SettingsUiState(
     val showCalendar: Boolean,
     val showWeather: Boolean,
     val showMusic: Boolean,
+    val showVehicle: Boolean = true,
     val calendarDateOnly: Boolean,
     val musicSpectrum: Boolean,
     val musicShowAlbum: Boolean,
@@ -157,6 +158,7 @@ internal data class SettingsUiState(
                 showCalendar = DisplaySettings.Default.showCalendar,
                 showWeather = DisplaySettings.Default.showWeather,
                 showMusic = DisplaySettings.Default.showMusic,
+                showVehicle = DisplaySettings.Default.showVehicle,
                 calendarDateOnly = DisplaySettings.Default.calendarDateOnly,
                 musicSpectrum = DisplaySettings.Default.musicSpectrum,
                 musicShowAlbum = DisplaySettings.Default.musicShowAlbum,
@@ -365,6 +367,10 @@ internal sealed interface SettingsAction {
     ) : SettingsAction
 
     data class SetShowMusic(
+        val value: Boolean,
+    ) : SettingsAction
+
+    data class SetShowVehicle(
         val value: Boolean,
     ) : SettingsAction
 
