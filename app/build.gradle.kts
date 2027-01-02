@@ -238,6 +238,9 @@ android {
     productFlavors {
         create("stable") {
             dimension = "channel"
+            // This fork is signed with its own key and must not collide with
+            // the upstream stable package on devices that have it installed.
+            applicationIdSuffix = ".custom"
         }
         create("nightly") {
             dimension = "channel"
