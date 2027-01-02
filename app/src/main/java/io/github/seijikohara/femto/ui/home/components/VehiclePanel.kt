@@ -45,6 +45,7 @@ internal fun VehiclePanel(
     var dueOdometer by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf(MaintenanceItem.PERIODIC_SERVICE) }
+    var tpmsDemoEnabled by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
@@ -118,7 +119,25 @@ internal fun VehiclePanel(
                 Text("$label: $state", style = MaterialTheme.typography.bodyMedium)
             }
             Text("Riwayat koreksi odometer: ${records.odometerCorrections.size} entri", style = MaterialTheme.typography.bodySmall)
-            Text("TPMS: sensor belum terhubung", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("TPMS", style = MaterialTheme.typography.labelLarge)
+                Button(onClick = { tpmsDemoEnabled = !tpmsDemoEnabled }) {
+                    Text(if (tpmsDemoEnabled) "Matikan demo" else "Aktifkan DEMO")
+                }
+            }
+            if (tpmsDemoEnabled) {
+                Text("MODE DEMO — bukan pembacaan sensor nyata", style = MaterialTheme.typography.labelSmall)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Depan kiri  32 PSI / 31°C")
+                    Text("Depan kanan 32 PSI / 30°C")
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Belakang kiri 31 PSI / 30°C")
+                    Text("Belakang kanan 31 PSI / 30°C")
+                }
+            } else {
+                Text("Sensor TPMS belum terhubung", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
