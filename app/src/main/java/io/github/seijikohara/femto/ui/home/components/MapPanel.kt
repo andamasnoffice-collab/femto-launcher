@@ -94,7 +94,6 @@ internal fun MapPanel(
                 onOpenLicenses = onOpenLicenses,
                 attributionBottomInset = attributionBottomInset,
             )
-
         } else {
             ExposedMapRegion(mapConfig = mapConfig) {
                 Fallback()
