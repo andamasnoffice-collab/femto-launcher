@@ -67,7 +67,7 @@ tasks.named("preBuild") {
 // overrides the Google Fonts catalog host (e.g. a caching proxy); the TTF bytes
 // still come from the URLs the per-family manifest supplies, so no download host
 // field exists. MAP_TILE_HOST is the origin the OSM map page loads tiles, styles,
-// sprites and glyphs from (the OpenFreeMap layout; every request to the upstream
+// sprites and glyphs from (the VersaTiles frontend layout; every request to the upstream
 // origin is re-pointed at it) and MAP_TERRAIN_TILEJSON_URL the raster-DEM TileJSON
 // behind the Terrain switch — both keyless volunteer services with no availability
 // commitment, so a self-hosted mirror must be a build-time (or, for the tile host,
@@ -88,7 +88,7 @@ val geocoderBaseUrl = localProperties.getProperty("GEOCODER_BASE_URL", "")
 val geocoderApiKey = localProperties.getProperty("GEOCODER_API_KEY", "")
 val weatherBaseUrl = localProperties.getProperty("WEATHER_BASE_URL", "https://api.met.no/")
 val fontsMetadataBaseUrl = localProperties.getProperty("FONTS_METADATA_BASE_URL", "https://fonts.google.com/")
-val mapTileHost = localProperties.getProperty("MAP_TILE_HOST", "https://tiles.openfreemap.org")
+val mapTileHost = localProperties.getProperty("MAP_TILE_HOST", "https://tiles.versatiles.org")
 val mapTerrainTileJsonUrl =
     localProperties.getProperty("MAP_TERRAIN_TILEJSON_URL", "https://tiles.mapterhorn.com/tilejson.json")
 val updateFeedBaseUrl =
