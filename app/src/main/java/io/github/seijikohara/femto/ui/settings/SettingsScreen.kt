@@ -26,6 +26,7 @@ import io.github.seijikohara.femto.ui.settings.components.AppearanceSection
 import io.github.seijikohara.femto.ui.settings.components.Header
 import io.github.seijikohara.femto.ui.settings.components.LocationSection
 import io.github.seijikohara.femto.ui.settings.components.MapSection
+import io.github.seijikohara.femto.ui.settings.components.MusicSection
 import io.github.seijikohara.femto.ui.settings.components.PanelsSection
 import io.github.seijikohara.femto.ui.settings.components.ScreenSection
 import io.github.seijikohara.femto.ui.settings.components.SettingsCategoryDetail
@@ -240,6 +241,9 @@ private fun settingsCategoryEntries(
         },
         SettingsCategoryEntry(SettingsCategoryId.LOCATION) {
             LocationSection(uiState = uiState, onAction = onAction)
+        },
+        SettingsCategoryEntry(SettingsCategoryId.MUSIC) {
+            MusicSection(uiState = uiState, onAction = onAction)
         },
         SettingsCategoryEntry(SettingsCategoryId.PANELS) {
             PanelsSection(uiState = uiState, onAction = onAction, onOpenSystemSettings = onOpenSystemSettings)

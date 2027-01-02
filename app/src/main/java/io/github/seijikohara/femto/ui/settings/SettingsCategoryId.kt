@@ -25,6 +25,7 @@ internal enum class SettingsCategoryId(
     UNITS(R.string.settings_section_units, SettingsSectionId.UNITS),
     MAP(R.string.settings_section_map, SettingsSectionId.MAP),
     LOCATION(R.string.settings_section_location, SettingsSectionId.LOCATION),
+    MUSIC(R.string.settings_section_music, SettingsSectionId.MUSIC),
     PANELS(R.string.settings_section_panels, SettingsSectionId.PANELS),
     VEHICLE(R.string.settings_section_vehicle, null),
     UPDATES(R.string.settings_section_updates, SettingsSectionId.UPDATES),

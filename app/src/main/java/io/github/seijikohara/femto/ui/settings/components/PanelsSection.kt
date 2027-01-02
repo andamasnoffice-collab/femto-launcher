@@ -93,29 +93,6 @@ internal fun PanelsSection(
         onCheckedChange = { onAction(SettingsAction.SetShowWeather(it)) },
     )
     SwitchRow(
-        title = stringResource(R.string.settings_group_panel_music),
-        checked = uiState.showMusic,
-        onCheckedChange = { onAction(SettingsAction.SetShowMusic(it)) },
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_group_panel_music_spectrum),
-        checked = uiState.musicSpectrum,
-        onCheckedChange = { onAction(SettingsAction.SetMusicSpectrum(it)) },
-        summary = stringResource(R.string.settings_panel_music_spectrum_desc),
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_group_panel_music_album),
-        checked = uiState.musicShowAlbum,
-        onCheckedChange = { onAction(SettingsAction.SetMusicShowAlbum(it)) },
-        summary = stringResource(R.string.settings_panel_music_album_desc),
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_group_panel_music_art),
-        checked = uiState.musicShowArt,
-        onCheckedChange = { onAction(SettingsAction.SetMusicShowArt(it)) },
-        summary = stringResource(R.string.settings_panel_music_art_desc),
-    )
-    SwitchRow(
         title = stringResource(R.string.settings_group_panel_video),
         checked = uiState.video.windowEnabled,
         onCheckedChange = { onAction(SettingsAction.SetVideoWindow(it)) },

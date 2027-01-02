@@ -269,6 +269,7 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_location">Location</string>
     <string name="settings_section_panels">Panels</string>
+    <string name="settings_section_music">Music &amp; Lyrics</string>
     <string name="settings_section_vehicle">Vehicle &amp; Maintenance</string>
     <string name="settings_section_updates">Updates</string>
     <string name="settings_category_select">Select %1$s</string>

@@ -86,16 +86,21 @@ internal enum class SettingsSectionId(
     // entirely via the other-store call for this section.
     LOCATION(emptySet()),
 
+    MUSIC(
+        setOf(
+            DisplayPreferences.SHOW_MUSIC_KEY,
+            DisplayPreferences.MUSIC_SPECTRUM_KEY,
+            DisplayPreferences.MUSIC_SHOW_ALBUM_KEY,
+            DisplayPreferences.MUSIC_SHOW_ART_KEY,
+        ),
+    ),
+
     PANELS(
         setOf(
             DisplayPreferences.SHOW_CALENDAR_KEY,
             DisplayPreferences.SHOW_WEATHER_KEY,
-            DisplayPreferences.SHOW_MUSIC_KEY,
             DisplayPreferences.SHOW_VEHICLE_KEY,
             DisplayPreferences.CALENDAR_DATE_ONLY_KEY,
-            DisplayPreferences.MUSIC_SPECTRUM_KEY,
-            DisplayPreferences.MUSIC_SHOW_ALBUM_KEY,
-            DisplayPreferences.MUSIC_SHOW_ART_KEY,
         ),
     ),
 
