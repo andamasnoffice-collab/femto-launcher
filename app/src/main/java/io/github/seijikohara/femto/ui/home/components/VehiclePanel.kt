@@ -100,10 +100,19 @@ internal fun VehiclePanel(
             Text("Catatan odometer (opsional)", style = MaterialTheme.typography.labelSmall)
             BasicTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth().padding(6.dp), singleLine = true)
             Text("Tambah catatan servis", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MaintenanceItem.entries.forEach { item ->
-                    Button(onClick = { selectedItem = item }) {
-                        Text(if (selectedItem == item) "• " + item.name.replace("_", " ") else item.name.replace("_", " "))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(MaintenanceItem.PERIODIC_SERVICE, MaintenanceItem.ENGINE_OIL).forEach { item ->
+                        Button(modifier = Modifier.weight(1f), onClick = { selectedItem = item }) {
+                            Text((if (selectedItem == item) "• " else "") + if (item == MaintenanceItem.PERIODIC_SERVICE) "Servis" else "Oli mesin")
+                        }
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(MaintenanceItem.TRANSMISSION_OIL, MaintenanceItem.AIR_CONDITIONING).forEach { item ->
+                        Button(modifier = Modifier.weight(1f), onClick = { selectedItem = item }) {
+                            Text((if (selectedItem == item) "• " else "") + if (item == MaintenanceItem.TRANSMISSION_OIL) "Oli matic" else "AC")
+                        }
                     }
                 }
             }
