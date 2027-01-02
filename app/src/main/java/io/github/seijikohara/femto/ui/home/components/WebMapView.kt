@@ -949,7 +949,8 @@ internal fun WebMapView(
                 showTerrainCredit = mapConfig.terrain,
                 onClick = onOpenLicenses,
             )
-        }        if (!online && mapConfig.backend == MapBackend.OSM) {
+        }
+        if (!online && mapConfig.backend == MapBackend.OSM) {
             Surface(
                 modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
