@@ -76,8 +76,8 @@ internal fun displaySettingsFacts(display: DisplaySettings): List<DiagnosticFact
             "${display.fontBaseSizeSp} sp / ${display.fontWeightStep} / ${display.fontLetterSpacingCentiEm}",
         ),
         entry(
-            "Panels (calendar / weather / music)",
-            "${display.showCalendar} / ${display.showWeather} / ${display.showMusic}",
+            "Panels (calendar / weather / music / vehicle)",
+            "${display.showCalendar} / ${display.showWeather} / ${display.showMusic} / ${display.showVehicle}",
         ),
         entry("Calendar date only", "${display.calendarDateOnly}"),
         entry("Music spectrum", "${display.musicSpectrum}"),
