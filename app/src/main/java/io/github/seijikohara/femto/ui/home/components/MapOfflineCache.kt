@@ -172,9 +172,12 @@ internal class MapOfflineCache private constructor(context: Context) {
                     when (val font = layout.opt("text-font")) {
                         is String -> fonts += font
                         is org.json.JSONArray -> {
-                            for (fontIndex in 0 until font.length()) {
-                                font.optString(fontIndex).takeIf { it.isNotBlank() }?.let { fonts += it }
+                            val stack = buildList {
+                                for (fontIndex in 0 until font.length()) {
+                                    font.optString(fontIndex).takeIf { it.isNotBlank() }?.let { add(it) }
+                                }
                             }
+                            if (stack.isNotEmpty()) fonts += stack.joinToString(",")
                         }
                     }
                 }
@@ -264,8 +267,10 @@ internal class MapOfflineCache private constructor(context: Context) {
             return buildList {
                 for (x in minX..maxX) {
                     for (y in minY..maxY) {
-                        val center = tileCenter(x, y, zoom)
-                        if (distanceKm(latitude, longitude, center.first, center.second) <= radiusKm * 1.15) {
+                        val bounds = tileBounds(x, y, zoom)
+                        val nearestLatitude = latitude.coerceIn(bounds.south, bounds.north)
+                        val nearestLongitude = longitude.coerceIn(bounds.west, bounds.east)
+                        if (distanceKm(latitude, longitude, nearestLatitude, nearestLongitude) <= radiusKm) {
                             add(TileCoordinate(zoom, x, y))
                         }
                     }
@@ -286,12 +291,20 @@ internal class MapOfflineCache private constructor(context: Context) {
                 .coerceIn(0, n.toInt() - 1)
         }
 
-        private fun tileCenter(x: Int, y: Int, zoom: Int): Pair<Double, Double> {
+        private data class TileBounds(
+            val west: Double,
+            val south: Double,
+            val east: Double,
+            val north: Double,
+        )
+
+        private fun tileBounds(x: Int, y: Int, zoom: Int): TileBounds {
             val n = 2.0.pow(zoom)
-            val longitude = (x + 0.5) / n * 360.0 - 180.0
-            val mercator = PI * (1.0 - 2.0 * (y + 0.5) / n)
-            val latitude = Math.toDegrees(atan(sinh(mercator)))
-            return latitude to longitude
+            val west = x / n * 360.0 - 180.0
+            val east = (x + 1) / n * 360.0 - 180.0
+            val north = Math.toDegrees(atan(sinh(PI * (1.0 - 2.0 * y / n))))
+            val south = Math.toDegrees(atan(sinh(PI * (1.0 - 2.0 * (y + 1) / n))))
+            return TileBounds(west, south, east, north)
         }
 
         private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
