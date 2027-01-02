@@ -21,8 +21,8 @@ internal const val DARK_STYLE_ASSET = "map/dark.json"
  * context. Only the OSM backend consumes this — Google Maps picks its style
  * through its own GoogleMapType setting instead. [WebMapView]
  * turns the ref into a URL: [MapStyleRef.Hosted] loads its URL directly, while
- * [MapStyleRef.Bundled] and [MapStyleRef.Accent] are served from the bundled style
- * assets over appassets.
+ * [MapStyleRef.Accent] loads a hosted VersaTiles base and applies the app palette;
+ * [MapStyleRef.Bundled] remains available for local fallback assets.
  */
 internal sealed interface MapStyleRef {
     // [custom] marks a user-supplied URL: its credits come from the style
