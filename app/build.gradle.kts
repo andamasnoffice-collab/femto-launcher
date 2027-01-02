@@ -94,7 +94,7 @@ val mapTerrainTileJsonUrl =
 val updateFeedBaseUrl =
     localProperties.getProperty(
         "UPDATE_FEED_BASE_URL",
-        "https://github.com/seijikohara/femto-car-launcher/releases",
+        "https://github.com/andamasnoffice-collab/femto-launcher/releases",
     )
 // Release signing is driven entirely by environment variables so CI can sign
 // both channels' release APKs without committing a keystore, while a local
