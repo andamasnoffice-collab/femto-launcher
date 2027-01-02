@@ -34,7 +34,9 @@ import kotlin.math.sinh
  * Online requests are revalidated with the server. Offline requests are cache-only
  * and return 504 on a miss, allowing MapLibre to draw neighbouring cached tiles.
  */
-internal class MapOfflineCache private constructor(context: Context) {
+internal class MapOfflineCache private constructor(
+    context: Context,
+) {
     private val diskCache =
         Cache(
             directory = File(context.filesDir, CACHE_DIRECTORY),
@@ -45,7 +47,8 @@ internal class MapOfflineCache private constructor(context: Context) {
     val offlineMisses: StateFlow<Int> = mutableOfflineMisses
 
     private val client =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .cache(diskCache)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
@@ -55,11 +58,11 @@ internal class MapOfflineCache private constructor(context: Context) {
                 // VersaTiles demo tiles expire after six hours and frontend assets
                 // are no-cache. Keep successful responses on-device for offline use;
                 // online requests below still revalidate before using them.
-                response.newBuilder()
+                response
+                    .newBuilder()
                     .header("Cache-Control", "public, max-age=31536000")
                     .build()
-            }
-            .build()
+            }.build()
 
     /** Intercept only the active VersaTiles host; unrelated custom style URLs stay untouched. */
     fun intercept(
@@ -69,7 +72,8 @@ internal class MapOfflineCache private constructor(context: Context) {
     ): WebResourceResponse? {
         if (!isTileHostUrl(url, tileHost)) return null
         val request =
-            Request.Builder()
+            Request
+                .Builder()
                 .url(url)
                 .cacheControl(
                     if (offlineOnly) {
@@ -77,8 +81,7 @@ internal class MapOfflineCache private constructor(context: Context) {
                     } else {
                         CacheControl.Builder().noCache().build()
                     },
-                )
-                .build()
+                ).build()
         return try {
             val response = client.newCall(request).execute()
             val body = response.body
@@ -126,77 +129,83 @@ internal class MapOfflineCache private constructor(context: Context) {
         styleUrls: List<String> = emptyList(),
         tileHost: String = VERSATILES_ORIGIN,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
-    ): DownloadResult = withContext(Dispatchers.IO) {
-        require(latitude in -85.0..85.0) { "Latitude must be between -85 and 85 degrees." }
-        require(longitude in -180.0..180.0) { "Longitude must be between -180 and 180 degrees." }
-        require(radiusKm in 0.5..100.0) { "Radius must be between 0.5 and 100 km." }
-        require(minZoom in MIN_DOWNLOAD_ZOOM..MAX_DOWNLOAD_ZOOM) { "Minimum zoom must be between 0 and 14." }
-        require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
+    ): DownloadResult =
+        withContext(Dispatchers.IO) {
+            require(latitude in -85.0..85.0) { "Latitude must be between -85 and 85 degrees." }
+            require(longitude in -180.0..180.0) { "Longitude must be between -180 and 180 degrees." }
+            require(radiusKm in 0.5..100.0) { "Radius must be between 0.5 and 100 km." }
+            require(minZoom in MIN_DOWNLOAD_ZOOM..MAX_DOWNLOAD_ZOOM) { "Minimum zoom must be between 0 and 14." }
+            require(maxZoom in minZoom..MAX_DOWNLOAD_ZOOM) { "Maximum zoom must be between minimum zoom and 14." }
 
-        val tileSources =
-            styleUrls
-                .map { rewriteOrigin(it, tileHost) }
-                .filter { isTileHostUrl(it, tileHost) }
-                .distinct()
-                .flatMap { styleUrl ->
-                coroutineContext.ensureActive()
-                cacheStyleResources(styleUrl, tileHost)
-            }.distinctBy { it.template }
-        val sources = tileSources.ifEmpty {
-            listOf(TileSource("${tileHost.trimEnd('/')}/tiles/osm-vector/{z}/{x}/{y}", MAX_DOWNLOAD_ZOOM))
-        }
-        val tileUrls =
-            sources.flatMap { source ->
-                (minZoom..minOf(maxZoom, source.maxZoom)).flatMap { zoom ->
-                    tilesInCircle(latitude, longitude, radiusKm, zoom).map { tile ->
-                        source.template
-                            .replace("{z}", tile.z.toString())
-                            .replace("{x}", tile.x.toString())
-                            .replace("{y}", tile.y.toString())
-                    }
-                }
-            }.distinct()
-        require(tileUrls.size <= MAX_REGION_TILES) {
-            "This area needs ${tileUrls.size} tiles across the selected map sources. " +
-                "Reduce the radius or zoom range (limit: $MAX_REGION_TILES tiles)."
-        }
-
-        var completed = 0
-        var downloaded = 0
-        var failed = 0
-        tileUrls.forEach { url ->
-            coroutineContext.ensureActive()
-            try {
-                val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
-                client.newCall(request).execute().use { response ->
-                    val body = response.body
-                    if (response.isSuccessful && body != null) {
-                        // Consume the full body so OkHttp commits the tile to disk cache.
-                        body.bytes()
-                        downloaded++
-                    } else {
-                        failed++
-                    }
-                }
-            } catch (_: IOException) {
-                failed++
+            val tileSources =
+                styleUrls
+                    .map { rewriteOrigin(it, tileHost) }
+                    .filter { isTileHostUrl(it, tileHost) }
+                    .distinct()
+                    .flatMap { styleUrl ->
+                    coroutineContext.ensureActive()
+                    cacheStyleResources(styleUrl, tileHost)
+                }.distinctBy { it.template }
+            val sources = tileSources.ifEmpty {
+                listOf(TileSource("${tileHost.trimEnd('/')}/tiles/osm-vector/{z}/{x}/{y}", MAX_DOWNLOAD_ZOOM))
             }
-            completed++
-            withContext(Dispatchers.Main.immediate) { onProgress(completed, tileUrls.size) }
-        }
-        DownloadResult(total = tileUrls.size, downloaded = downloaded, failed = failed)
-    }
+            val tileUrls =
+                sources
+                    .flatMap { source ->
+                    (minZoom..minOf(maxZoom, source.maxZoom)).flatMap { zoom ->
+                        tilesInCircle(latitude, longitude, radiusKm, zoom).map { tile ->
+                            source.template
+                                .replace("{z}", tile.z.toString())
+                                .replace("{x}", tile.x.toString())
+                                .replace("{y}", tile.y.toString())
+                        }
+                    }
+                    }.distinct()
+            require(tileUrls.size <= MAX_REGION_TILES) {
+                "This area needs ${tileUrls.size} tiles across the selected map sources. " +
+                    "Reduce the radius or zoom range (limit: $MAX_REGION_TILES tiles)."
+            }
 
-    private fun cacheStyleResources(styleUrl: String, tileHost: String): List<TileSource> {
+            var completed = 0
+            var downloaded = 0
+            var failed = 0
+            tileUrls.forEach { url ->
+                coroutineContext.ensureActive()
+                try {
+                    val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+                    client.newCall(request).execute().use { response ->
+                        val body = response.body
+                        if (response.isSuccessful && body != null) {
+                            // Consume the full body so OkHttp commits the tile to disk cache.
+                            body.bytes()
+                            downloaded++
+                        } else {
+                            failed++
+                        }
+                    }
+                } catch (_: IOException) {
+                    failed++
+                }
+                completed++
+                withContext(Dispatchers.Main.immediate) { onProgress(completed, tileUrls.size) }
+            }
+            DownloadResult(total = tileUrls.size, downloaded = downloaded, failed = failed)
+        }
+
+    private fun cacheStyleResources(
+        styleUrl: String,
+        tileHost: String,
+    ): List<TileSource> {
         val styleText = fetchText(styleUrl) ?: return emptyList()
         val style = runCatching { JSONObject(styleText) }.getOrNull() ?: return emptyList()
 
-        style.optString("sprite")
+        style
+            .optString("sprite")
             .let { rewriteOrigin(it, tileHost) }
             .takeIf { isTileHostUrl(it, tileHost) }
             ?.let { sprite ->
-            listOf(".json", ".png", "@2x.json", "@2x.png").forEach { suffix -> cacheResource(sprite + suffix) }
-        }
+                listOf(".json", ".png", "@2x.json", "@2x.png").forEach { suffix -> cacheResource(sprite + suffix) }
+            }
 
         val tileSources = mutableListOf<TileSource>()
         val sources = style.optJSONObject("sources")
@@ -217,9 +226,9 @@ internal class MapOfflineCache private constructor(context: Context) {
                         val template = resolveTileTemplate(rawTemplate, sourceUrl, tileHost)
                         if (
                             isTileHostUrl(template, tileHost) &&
-                                template.contains("{z}") &&
-                                template.contains("{x}") &&
-                                template.contains("{y}")
+                            template.contains("{z}") &&
+                            template.contains("{x}") &&
+                            template.contains("{y}")
                         ) {
                             tileSources += TileSource(template, maxZoom.coerceIn(MIN_DOWNLOAD_ZOOM, MAX_DOWNLOAD_ZOOM))
                         }
@@ -236,7 +245,10 @@ internal class MapOfflineCache private constructor(context: Context) {
                 for (index in 0 until layers.length()) {
                     val layout = layers.optJSONObject(index)?.optJSONObject("layout") ?: continue
                     when (val font = layout.opt("text-font")) {
-                        is String -> fonts += font
+                        is String -> {
+                            fonts += font
+                        }
+
                         is org.json.JSONArray -> {
                             val stack = buildList {
                                 for (fontIndex in 0 until font.length()) {
@@ -258,7 +270,11 @@ internal class MapOfflineCache private constructor(context: Context) {
         return tileSources
     }
 
-    private fun resolveTileTemplate(template: String, sourceUrl: String, tileHost: String): String =
+    private fun resolveTileTemplate(
+        template: String,
+        sourceUrl: String,
+        tileHost: String,
+    ): String =
         when {
             template.startsWith("https://") -> template
             template.startsWith("/") -> tileHost.trimEnd('/') + template
@@ -266,10 +282,19 @@ internal class MapOfflineCache private constructor(context: Context) {
             else -> template
         }
 
-    private data class TileSource(val template: String, val maxZoom: Int)
+    private data class TileSource(
+        val template: String,
+        val maxZoom: Int,
+    )
+
     private fun fetchText(url: String): String? =
         runCatching {
-            val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .cacheControl(CacheControl.FORCE_NETWORK)
+                    .build()
             client.newCall(request).execute().use { response ->
                 if (response.isSuccessful) response.body?.string() else null
             }
@@ -277,7 +302,12 @@ internal class MapOfflineCache private constructor(context: Context) {
 
     private fun cacheResource(url: String) {
         runCatching {
-            val request = Request.Builder().url(url).cacheControl(CacheControl.FORCE_NETWORK).build()
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .cacheControl(CacheControl.FORCE_NETWORK)
+                    .build()
             client.newCall(request).execute().use { response ->
                 if (response.isSuccessful) response.body?.bytes()
             }
@@ -305,7 +335,11 @@ internal class MapOfflineCache private constructor(context: Context) {
         val failed: Int,
     )
 
-    internal data class TileCoordinate(val z: Int, val x: Int, val y: Int)
+    internal data class TileCoordinate(
+        val z: Int,
+        val x: Int,
+        val y: Int,
+    )
 
     companion object {
         @Volatile private var sharedInstance: MapOfflineCache? = null
@@ -320,7 +354,10 @@ internal class MapOfflineCache private constructor(context: Context) {
         const val MAX_DOWNLOAD_ZOOM = 14
         const val MAX_REGION_TILES = 5000
 
-        internal fun isTileHostUrl(url: String, tileHost: String): Boolean =
+        internal fun isTileHostUrl(
+            url: String,
+            tileHost: String,
+        ): Boolean =
             runCatching {
                 val requested = URI(url)
                 val configured = URI(tileHost)
@@ -329,7 +366,10 @@ internal class MapOfflineCache private constructor(context: Context) {
                     requested.port == configured.port
             }.getOrDefault(false)
 
-        internal fun rewriteOrigin(url: String, tileHost: String): String =
+        internal fun rewriteOrigin(
+            url: String,
+            tileHost: String,
+        ): String =
             if (url.startsWith("$VERSATILES_ORIGIN/")) {
                 tileHost.trimEnd('/') + url.removePrefix(VERSATILES_ORIGIN)
             } else {
@@ -370,12 +410,18 @@ internal class MapOfflineCache private constructor(context: Context) {
             }
         }
 
-        private fun lonToTileX(longitude: Double, zoom: Int): Int {
+        private fun lonToTileX(
+            longitude: Double,
+            zoom: Int,
+        ): Int {
             val n = 2.0.pow(zoom)
             return floor((longitude + 180.0) / 360.0 * n).toInt().coerceIn(0, n.toInt() - 1)
         }
 
-        private fun latToTileY(latitude: Double, zoom: Int): Int {
+        private fun latToTileY(
+            latitude: Double,
+            zoom: Int,
+        ): Int {
             val latRad = Math.toRadians(latitude.coerceIn(-85.05112878, 85.05112878))
             val n = 2.0.pow(zoom)
             return floor((1.0 - ln(sinh(latRad) + 1.0 / cos(latRad)) / PI) / 2.0 * n)
@@ -390,7 +436,11 @@ internal class MapOfflineCache private constructor(context: Context) {
             val north: Double,
         )
 
-        private fun tileBounds(x: Int, y: Int, zoom: Int): TileBounds {
+        private fun tileBounds(
+            x: Int,
+            y: Int,
+            zoom: Int,
+        ): TileBounds {
             val n = 2.0.pow(zoom)
             val west = x / n * 360.0 - 180.0
             val east = (x + 1) / n * 360.0 - 180.0
@@ -399,7 +449,12 @@ internal class MapOfflineCache private constructor(context: Context) {
             return TileBounds(west, south, east, north)
         }
 
-        private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        private fun distanceKm(
+            lat1: Double,
+            lon1: Double,
+            lat2: Double,
+            lon2: Double,
+        ): Double {
             val dLat = Math.toRadians(lat2 - lat1)
             val dLon = Math.toRadians(lon2 - lon1)
             val a =
