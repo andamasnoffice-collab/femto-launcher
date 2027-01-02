@@ -74,7 +74,7 @@ internal data class PanelVisibility(
     val calendar: Boolean = true,
     val weather: Boolean = true,
     val music: Boolean = true,
-    val vehicle: Boolean = true,
+    val vehicle: Boolean = false,
 ) {
     // True while at least one info card is shown. When false the floating card
     // overlay is dropped entirely so the map shows uncovered.
