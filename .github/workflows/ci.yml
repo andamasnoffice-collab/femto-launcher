@@ -97,6 +97,15 @@ jobs:
           GRADLE_TASKS: ${{ matrix.tasks }}
         run: ./gradlew $GRADLE_TASKS --stacktrace
 
+      - name: Upload stable debug APK
+        if: matrix.name == 'assemble' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: femto-car-launcher-stable-debug
+          path: app/build/outputs/apk/stable/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Check the catalog smoke render
         if: matrix.name == 'unit-tests'
         run: |
