@@ -281,7 +281,14 @@ android {
             // The screenshot-catalog generator (DashboardCatalogTest) renders
             // 960 images; it belongs to the generateCatalog task below, never to
             // `test` / verifyRoborazziStableDebug.
-            all { it.useJUnit { excludeCategories(catalogCategory) } }
+            all {
+                // Robolectric's default repo1.maven.org endpoint is intermittently
+                // unavailable from hosted CI runners. Use Maven Central's canonical
+                // endpoint for android-all artifacts for reproducible test resolution.
+                it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+                it.systemProperty("robolectric.dependency.repo.id", "central")
+                it.useJUnit { excludeCategories(catalogCategory) }
+            }
         }
     }
     lint {
