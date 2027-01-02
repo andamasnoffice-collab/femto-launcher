@@ -70,7 +70,8 @@ internal fun MapSection(
                     is MapStyleRef.Accent -> ref.styleUrl
                     is MapStyleRef.Bundled -> null
                 }
-            }.filter { it.startsWith("${MapOfflineCache.VERSATILES_ORIGIN}/") }.distinct()
+            }.filter { it.startsWith("${MapOfflineCache.VERSATILES_ORIGIN}/") }
+                .distinct()
         }
     Column(modifier = modifier) {
         // Selecting Google Maps persists the backend switch immediately (sticky
