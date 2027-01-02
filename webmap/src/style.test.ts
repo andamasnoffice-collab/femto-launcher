@@ -168,7 +168,11 @@ describe("injectFeatures: 3D buildings", () => {
         );
         const paint = paintOf(out, "femto-3d-buildings");
         expect(paint?.["fill-extrusion-height"]).toContainEqual(["coalesce", ["get", "height"], 0]);
-        expect(paint?.["fill-extrusion-base"]).toContainEqual(["coalesce", ["get", "min_height"], 0]);
+        expect(paint?.["fill-extrusion-base"]).toContainEqual([
+            "coalesce",
+            ["get", "min_height"],
+            0,
+        ]);
         const accent = {
             background: "#111111",
             water: "#222222",
