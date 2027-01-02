@@ -33,6 +33,7 @@ import io.github.seijikohara.femto.ui.settings.components.SettingsCategoryList
 import io.github.seijikohara.femto.ui.settings.components.SystemSection
 import io.github.seijikohara.femto.ui.settings.components.UnitsSection
 import io.github.seijikohara.femto.ui.settings.components.UpdatesSection
+import io.github.seijikohara.femto.ui.settings.components.VehicleSection
 import io.github.seijikohara.femto.ui.theme.FemtoDimens
 import io.github.seijikohara.femto.ui.theme.FemtoTheme
 import io.github.seijikohara.femto.ui.theme.PreviewLightDark
@@ -242,6 +243,9 @@ private fun settingsCategoryEntries(
         },
         SettingsCategoryEntry(SettingsCategoryId.PANELS) {
             PanelsSection(uiState = uiState, onAction = onAction, onOpenSystemSettings = onOpenSystemSettings)
+        },
+        SettingsCategoryEntry(SettingsCategoryId.VEHICLE) {
+            VehicleSection()
         },
         SettingsCategoryEntry(SettingsCategoryId.UPDATES) {
             UpdatesSection(uiState = uiState, onAction = onAction, onOpenDocument = onOpenDocument)
