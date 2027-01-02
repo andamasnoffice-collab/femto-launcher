@@ -47,6 +47,7 @@ class MapOfflineCacheTest {
     fun `tile host is the official VersaTiles origin`() {
         assertEquals("https://tiles.versatiles.org", MapOfflineCache.VERSATILES_ORIGIN)
     }
+
     @Test
     fun `tile urls are rewritten to the configured mirror origin`() {
         assertEquals(
