@@ -67,6 +67,8 @@ internal class OfflineRegionsViewModel(
                 limit = limit,
                 picker = nav.picker?.uiState(savedIds = regions.saved.mapTo(HashSet()) { it.id }),
                 dialog = nav.dialog,
+                importing = nav.importing,
+                importMessage = nav.importMessage,
             )
         }.stateIn(viewModelScope, WhileUiSubscribed, OfflineRegionsUiState())
 
@@ -91,7 +93,21 @@ internal class OfflineRegionsViewModel(
             OfflineRegionsAction.ImportPicker -> {}
 
             is OfflineRegionsAction.ImportMbTiles -> {
-                viewModelScope.launch { port.importMbTiles(action.uri, action.displayName) }
+                navigation.update { it.copy(importing = true, importMessage = null) }
+                viewModelScope.launch {
+                    val result = port.importMbTiles(action.uri, action.displayName)
+                    navigation.update { nav ->
+                        nav.copy(
+                            importing = false,
+                            importMessage = result.fold(
+                                onSuccess = { "Offline map imported successfully." },
+                                onFailure = { failure ->
+                                    "Import failed: ${failure.message ?: "Unsupported or invalid MBTiles file."}"
+                                },
+                            ),
+                        )
+                    }
+                }
             }
 
             OfflineRegionsAction.RetryCatalog -> {
