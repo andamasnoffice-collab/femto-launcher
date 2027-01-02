@@ -12,14 +12,15 @@ class MapOfflineCacheTest {
         val centreX = Math.floor((110.82 + 180.0) / 360.0 * (1 shl 12)).toInt()
         val latitudeRadians = Math.toRadians(-7.56)
         val centreY =
-            Math.floor(
-                (
-                    1.0 -
-                        kotlin.math.ln(
-                            kotlin.math.tan(latitudeRadians) + 1.0 / kotlin.math.cos(latitudeRadians),
-                        ) / Math.PI
-                ) / 2.0 * (1 shl 12),
-            ).toInt()
+            Math
+                .floor(
+                    (
+                        1.0 -
+                            kotlin.math.ln(
+                                kotlin.math.tan(latitudeRadians) + 1.0 / kotlin.math.cos(latitudeRadians),
+                            ) / Math.PI
+                    ) / 2.0 * (1 shl 12),
+                ).toInt()
         assertTrue(tiles.any { it.x == centreX && it.y == centreY })
     }
 
