@@ -279,6 +279,7 @@ class DisplayPreferencesTest {
                     showCalendar = DisplaySettings.Default.showCalendar,
                     showWeather = DisplaySettings.Default.showWeather,
                     showMusic = DisplaySettings.Default.showMusic,
+                    showVehicle = DisplaySettings.Default.showVehicle,
                     calendarDateOnly = DisplaySettings.Default.calendarDateOnly,
                     musicSpectrum = DisplaySettings.Default.musicSpectrum,
                     musicShowAlbum = DisplaySettings.Default.musicShowAlbum,
@@ -362,6 +363,7 @@ class DisplayPreferencesTest {
         setShowCalendar(false)
         setShowWeather(false)
         setShowMusic(false)
+        setShowVehicle(true)
         setShowVehicle(true)
         setCalendarDateOnly(true)
         setMusicSpectrum(true)
