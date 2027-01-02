@@ -32,12 +32,16 @@ internal class OfflineMbTilesImporter(
             if (temporary.length() == 0L) throw IOException("Selected map file is empty")
 
             val metadata = readAndValidate(temporary)
-            val digest = MessageDigest
-                .getInstance("SHA-256")
-                .digest(metadata.bounds.joinToString(",").toByteArray() + temporary.name.toByteArray())
-                .take(8)
-                .joinToString("") { "%02x".format(it) }
-            val id = "import-$digest"
+            val digest = MessageDigest.getInstance("SHA-256")
+            temporary.inputStream().buffered().use { input ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val id = "import-" + digest.digest().take(8).joinToString("") { "%02x".format(it) }
             val target = File(regionsDirectory, regionFileKey(id) + ".mbtiles")
             if (target.exists()) throw IOException("This map package is already imported")
             if (!temporary.renameTo(target)) throw IOException("Could not store imported map package")
