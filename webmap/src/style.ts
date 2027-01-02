@@ -290,11 +290,7 @@ export function injectFeatures(
                 "fill-extrusion-base": [
                     "max",
                     0,
-                    [
-                        "to-number",
-                        ["get", shortbread ? "min_height" : "render_min_height"],
-                        0,
-                    ],
+                    ["to-number", ["get", shortbread ? "min_height" : "render_min_height"], 0],
                 ],
                 "fill-extrusion-opacity": BUILDING_EXTRUSION_OPACITY,
             },
