@@ -1,9 +1,11 @@
 package io.github.seijikohara.femto.ui.home.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
@@ -16,6 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import io.github.seijikohara.femto.data.vehicle.MaintenanceCondition
 import io.github.seijikohara.femto.data.vehicle.MaintenanceItem
@@ -57,6 +62,20 @@ internal fun VehiclePanel(
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Text("HONDA FREED GB3", style = MaterialTheme.typography.titleSmall)
+            Canvas(modifier = Modifier.fillMaxWidth().height(76.dp)) {
+                val body = Color(0xFFF4F5F7)
+                val glass = Color(0xFF536575)
+                val wheel = Color(0xFF20252B)
+                val baseY = size.height * 0.66f
+                drawRoundRect(body, Offset(size.width * 0.12f, baseY - 25.dp.toPx()), Size(size.width * 0.76f, 32.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(13.dp.toPx()))
+                drawRoundRect(body, Offset(size.width * 0.30f, baseY - 47.dp.toPx()), Size(size.width * 0.42f, 27.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+                drawRoundRect(glass, Offset(size.width * 0.34f, baseY - 43.dp.toPx()), Size(size.width * 0.16f, 19.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                drawRoundRect(glass, Offset(size.width * 0.52f, baseY - 43.dp.toPx()), Size(size.width * 0.16f, 19.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                drawCircle(wheel, 12.dp.toPx(), Offset(size.width * 0.29f, baseY + 7.dp.toPx()))
+                drawCircle(wheel, 12.dp.toPx(), Offset(size.width * 0.70f, baseY + 7.dp.toPx()))
+                drawCircle(Color.LightGray, 5.dp.toPx(), Offset(size.width * 0.29f, baseY + 7.dp.toPx()))
+                drawCircle(Color.LightGray, 5.dp.toPx(), Offset(size.width * 0.70f, baseY + 7.dp.toPx()))
+            }
             Text(
                 "Odometer: ${records.currentOdometerKm?.let { "%,d km".format(it) } ?: "Belum diisi"}",
                 style = MaterialTheme.typography.titleMedium,
