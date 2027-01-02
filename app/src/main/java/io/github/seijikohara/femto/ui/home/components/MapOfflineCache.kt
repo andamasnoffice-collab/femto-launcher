@@ -158,7 +158,7 @@ internal class MapOfflineCache private constructor(context: Context) {
                 failed++
             }
             completed++
-            withContext(Dispatchers.Main.immediate) { onProgress(completed, tiles.size) }
+            withContext(Dispatchers.Main.immediate) { onProgress(completed, tileUrls.size) }
         }
         DownloadResult(total = tiles.size, downloaded = downloaded, failed = failed)
     }
