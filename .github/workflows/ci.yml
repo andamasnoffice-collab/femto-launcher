@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, develop, develop-from-stable, feature/versatiles-offline-maps]
+    branches: [main, develop, develop-from-stable, feature/versatiles-offline-maps, feature/odometer-maintenance-tpms]
   workflow_dispatch:
 
 # Cancel superseded PR runs; never cancel an in-flight main/develop publish.
