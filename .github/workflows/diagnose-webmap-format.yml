@@ -1,6 +1,11 @@
 name: Diagnose Webmap Formatting
 
 on:
+  push:
+    branches:
+      - feature/versatiles-offline-maps
+    paths:
+      - ".github/workflows/diagnose-webmap-format.yml"
   workflow_dispatch:
 
 permissions:
